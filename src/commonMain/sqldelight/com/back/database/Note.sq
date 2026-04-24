@@ -1,0 +1,61 @@
+CREATE TABLE Note (
+    id INTEGER NOT NULL PRIMARY KEY AUTOINCREMENT,
+    title TEXT NOT NULL DEFAULT '',
+    content TEXT NOT NULL DEFAULT '',
+    rich_data TEXT DEFAULT NULL,
+    category_id INTEGER DEFAULT NULL,
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL,
+    is_locked INTEGER NOT NULL DEFAULT 0,
+    lock_salt TEXT DEFAULT NULL,
+    deleted_at INTEGER DEFAULT NULL
+);
+
+getAllNotes:
+SELECT * FROM Note WHERE deleted_at IS NULL ORDER BY updated_at DESC;
+
+getNotesByCategory:
+SELECT * FROM Note WHERE category_id = ? AND deleted_at IS NULL ORDER BY updated_at DESC;
+
+getNoteById:
+SELECT * FROM Note WHERE id = ?;
+
+insertNote:
+INSERT INTO Note (title, content, rich_data, category_id, created_at, updated_at)
+VALUES (?, ?, ?, ?, ?, ?);
+
+updateNote:
+UPDATE Note SET content = ?, title = ?, rich_data = ?, updated_at = ? WHERE id = ?;
+
+updateNoteCategory:
+UPDATE Note SET category_id = ?, updated_at = ? WHERE id = ?;
+
+lockNote:
+UPDATE Note SET content = ?, is_locked = 1, lock_salt = ?, rich_data = NULL, updated_at = ? WHERE id = ?;
+
+unlockNote:
+UPDATE Note SET content = ?, rich_data = ?, is_locked = 0, lock_salt = NULL, updated_at = ? WHERE id = ?;
+
+clearCategoryFromNotes:
+UPDATE Note SET category_id = NULL WHERE category_id = ?;
+
+deleteNote:
+DELETE FROM Note WHERE id = ?;
+
+moveToTrash:
+UPDATE Note SET deleted_at = ? WHERE id = ?;
+
+restoreNote:
+UPDATE Note SET deleted_at = NULL WHERE id = ?;
+
+getTrashedNotes:
+SELECT * FROM Note WHERE deleted_at IS NOT NULL ORDER BY deleted_at DESC;
+
+emptyTrash:
+DELETE FROM Note WHERE deleted_at IS NOT NULL;
+
+purgeExpiredTrash:
+DELETE FROM Note WHERE deleted_at IS NOT NULL AND deleted_at < ?;
+
+getLastInsertRowId:
+SELECT last_insert_rowid();

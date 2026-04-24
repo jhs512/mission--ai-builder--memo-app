@@ -1,0 +1,18 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(rm -rf /Users/mac/DevCourse10/vibe/untitled/src)",
+      "Bash(mkdir -p /Users/mac/DevCourse10/vibe/untitled/src/commonMain/kotlin/com/back/ui/theme /Users/mac/DevCourse10/vibe/untitled/src/commonMain/kotlin/com/back/ui/components /Users/mac/DevCourse10/vibe/untitled/src/desktopMain/kotlin/com/back)",
+      "Bash(./gradlew compileKotlinDesktop --no-daemon)",
+      "Bash(java -version)",
+      "Bash(/usr/libexec/java_home -V)",
+      "Bash(./gradlew tasks *)",
+      "Bash(./gradlew compileKotlinDesktop)",
+      "Bash(jar tf *)",
+      "Bash(grep -v \"class\\\\$\")",
+      "Bash(unzip -p /Users/mac/.gradle/caches/modules-2/files-2.1/org.jetbrains.compose.ui/ui-desktop/1.8.2/975b66a82445cece2dbe6eb7985bccbc65c1f8b3/ui-desktop-1.8.2-sources.jar)",
+      "Bash(unzip -p /Users/mac/.gradle/caches/modules-2/files-2.1/org.jetbrains.compose.foundation/foundation-desktop/1.8.2/ee7bd618866aa6a49d2a3efa02bd3aebda992145/foundation-desktop-1.8.2-sources.jar)",
+      "Bash(./gradlew generateSqlDelightInterface)"
+    ]
+  }
+}
