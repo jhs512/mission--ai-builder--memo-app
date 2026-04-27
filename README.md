@@ -113,6 +113,28 @@ def hello():
 
 ---
 
+## 데이터 저장 위치
+
+모든 데이터는 macOS 사용자 홈 디렉토리 아래에 저장됩니다.
+
+| 종류 | 저장 경로 |
+|------|-----------|
+| 메모 텍스트 | `~/Library/Application Support/Memo/memo.db` |
+| 녹음 파일 | `~/Library/Application Support/Memo/attachments/rec_날짜_시간.wav` |
+| 첨부 파일 | `~/Library/Application Support/Memo/attachments/파일명` |
+
+- **메모(텍스트)**: SQLite 데이터베이스(`memo.db`)에 저장. 제목, 본문, 카테고리, 생성/수정 시각이 모두 포함되며, 잠금 메모는 AES-256-GCM으로 암호화된 상태로 동일 DB에 저장됨.
+- **녹음**: 녹음 중지 시 `rec_2026-04-27_14-30-00.wav` 형식의 WAV 파일로 `attachments/` 폴더에 저장.
+- **첨부 파일**: 파일 선택 다이얼로그 또는 드래그앤드롭으로 추가한 파일은 원본 파일명 그대로 `attachments/` 폴더에 복사.
+
+터미널에서 직접 확인:
+
+```bash
+ls ~/Library/Application\ Support/Memo/
+```
+
+---
+
 ## 각 기능별 기술 스택
 
 ### 에디터 (Rich Text)
