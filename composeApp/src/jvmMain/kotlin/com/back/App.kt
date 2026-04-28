@@ -15,11 +15,17 @@ import androidx.compose.ui.text.input.OffsetMapping
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.input.TransformedText
 import androidx.compose.ui.text.input.VisualTransformation
+import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.unit.sp
 
 @Composable
 fun App(
     value: TextFieldValue,
-    onValueChange: (TextFieldValue) -> Unit
+    onValueChange: (TextFieldValue) -> Unit,
+    fontSize: TextUnit = 16.sp,
+    textColor: Color = Color.Unspecified,
+    backgroundColor: Color = Color.Transparent,
+    fontFamily: FontFamily = FontFamily.Monospace
 ) {
     val focusRequester = remember { FocusRequester() }
 
@@ -29,7 +35,6 @@ fun App(
             val originalText = text.text
             val transformedText = StringBuilder()
 
-            // 시각적 위치(Transformed)와 실제 위치(Original)를 매핑하는 로직 개선
             val mapping = object : OffsetMapping {
                 override fun originalToTransformed(offset: Int): Int {
                     var transformedOffset = 0
@@ -59,42 +64,41 @@ fun App(
         }
     }
 
-    MaterialTheme {
-        TextField(
-            value = value,
-            onValueChange = onValueChange,
-            modifier = Modifier
-                .fillMaxSize()
-                .focusRequester(focusRequester)
-                .onPreviewKeyEvent { event ->
-                    if (event.key == Key.Tab && event.type == KeyEventType.KeyDown) {
-                        val selection = value.selection
-                        val newText = value.text.replaceRange(selection.min, selection.max, "\t")
-                        onValueChange(
-                            value.copy(
-                                text = newText,
-                                selection = TextRange(selection.min + 1)
-                            )
+    TextField(
+        value = value,
+        onValueChange = onValueChange,
+        modifier = Modifier
+            .fillMaxSize()
+            .focusRequester(focusRequester)
+            .onPreviewKeyEvent { event ->
+                if (event.key == Key.Tab && event.type == KeyEventType.KeyDown) {
+                    val selection = value.selection
+                    val newText = value.text.replaceRange(selection.min, selection.max, "\t")
+                    onValueChange(
+                        value.copy(
+                            text = newText,
+                            selection = TextRange(selection.min + 1)
                         )
-                        true
-                    } else false
-                },
-            visualTransformation = tabVisualTransformation,
-            textStyle = MaterialTheme.typography.bodyLarge.copy(
-                fontFamily = FontFamily.Monospace,
-                color = MaterialTheme.colorScheme.onSurface,
-                lineHeight = MaterialTheme.typography.bodyLarge.lineHeight * 1.2
-            ),
-            colors = TextFieldDefaults.colors(
-                focusedContainerColor = Color.Transparent,
-                unfocusedContainerColor = Color.Transparent,
-                disabledContainerColor = Color.Transparent,
-                focusedIndicatorColor = Color.Transparent,
-                unfocusedIndicatorColor = Color.Transparent,
-                cursorColor = MaterialTheme.colorScheme.primary
-            )
+                    )
+                    true
+                } else false
+            },
+        visualTransformation = tabVisualTransformation,
+        textStyle = MaterialTheme.typography.bodyLarge.copy(
+            fontFamily = fontFamily,
+            fontSize = fontSize,
+            color = if (textColor == Color.Unspecified) MaterialTheme.colorScheme.onSurface else textColor,
+            lineHeight = fontSize * 1.2
+        ),
+        colors = TextFieldDefaults.colors(
+            focusedContainerColor = backgroundColor,
+            unfocusedContainerColor = backgroundColor,
+            disabledContainerColor = backgroundColor,
+            focusedIndicatorColor = Color.Transparent,
+            unfocusedIndicatorColor = Color.Transparent,
+            cursorColor = if (textColor == Color.Unspecified) MaterialTheme.colorScheme.primary else textColor
         )
-    }
+    )
 
     LaunchedEffect(Unit) {
         focusRequester.requestFocus()
