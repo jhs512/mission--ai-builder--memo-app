@@ -88,11 +88,11 @@ import javax.swing.JFileChooser
 import kotlinx.coroutines.delay
 
 private const val APP_NAME = "MemoForMac"
-private const val APP_VERSION = "1.0.1"
+private const val APP_VERSION = "1.0.2"
 private val UPDATE_URL =
     System.getProperty("memoformac.updateUrl")
         ?: System.getenv("MEMOFORMAC_UPDATE_URL")
-        ?: "https://github.com/MemoForMac/MemoForMac/releases/latest"
+        ?: "https://github.com/HannaYang116/mission--ai-builder--memo-app/releases"
 
 fun main() = application {
     Window(

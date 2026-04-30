@@ -31,7 +31,7 @@ The generated installer will be under `build/compose/binaries/main/dmg/`.
 To point the in-app update button at your real GitHub repository, run with:
 
 ```bash
-MEMOFORMAC_UPDATE_URL=https://github.com/<owner>/MemoForMac/releases/latest gradle run
+MEMOFORMAC_UPDATE_URL=https://github.com/HannaYang116/mission--ai-builder--memo-app/releases gradle run
 ```
 
 ## Create a GitHub Release
@@ -40,8 +40,8 @@ MEMOFORMAC_UPDATE_URL=https://github.com/<owner>/MemoForMac/releases/latest grad
 2. Create and push a version tag:
 
 ```bash
-git tag v1.0.1
-git push origin v1.0.1
+git tag v1.0.2
+git push origin v1.0.2
 ```
 
 GitHub Actions will build the DMG on macOS and attach it to a GitHub Release.
