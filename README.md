@@ -1,0 +1,46 @@
+# MemoForMac
+
+MemoForMac is a Kotlin desktop memo app designed for macOS.
+
+## Features
+
+- Memo creation and editing
+- Automatic save while typing
+- Search by title and content
+- Memo list sorted by time or name, ascending or descending
+- Storage location selector
+- Font size controls
+- Settings for theme color, writing template, version, and update check
+- macOS DMG packaging
+
+## Run
+
+```bash
+gradle run
+```
+
+## Build a macOS DMG
+
+```bash
+gradle packageDmg
+```
+
+The generated installer will be under `build/compose/binaries/main/dmg/`.
+
+To point the in-app update button at your real GitHub repository, run with:
+
+```bash
+MEMOFORMAC_UPDATE_URL=https://github.com/<owner>/MemoForMac/releases/latest gradle run
+```
+
+## Create a GitHub Release
+
+1. Push this project to GitHub.
+2. Create and push a version tag:
+
+```bash
+git tag v1.0.0
+git push origin v1.0.0
+```
+
+GitHub Actions will build the DMG on macOS and attach it to a GitHub Release.
