@@ -7,11 +7,12 @@ MemoForMac is a Kotlin desktop memo app designed for macOS.
 - Memo creation and editing
 - Automatic save while typing
 - Search by title and content
-- Memo list sorted by time or name, ascending or descending
+- Memo list sorted by updated time or title, ascending or descending
 - Storage location selector
 - Font size controls
 - Settings for theme color, writing template, version, and update check
-- macOS DMG packaging
+- `[[Memo title]]` links with split view and pop-out memo windows
+- macOS DMG packaging with a custom app icon
 
 ## Run
 
@@ -44,3 +45,8 @@ git push origin v1.0.0
 ```
 
 GitHub Actions will build the DMG on macOS and attach it to a GitHub Release.
+
+## Assignment
+
+- Fork the repository and send a pull request.
+- PR title format: `[BE12]YourName`
