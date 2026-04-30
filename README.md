@@ -40,8 +40,8 @@ MEMOFORMAC_UPDATE_URL=https://github.com/<owner>/MemoForMac/releases/latest grad
 2. Create and push a version tag:
 
 ```bash
-git tag v1.0.0
-git push origin v1.0.0
+git tag v1.0.1
+git push origin v1.0.1
 ```
 
 GitHub Actions will build the DMG on macOS and attach it to a GitHub Release.

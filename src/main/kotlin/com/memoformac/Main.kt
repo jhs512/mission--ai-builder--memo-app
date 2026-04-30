@@ -38,6 +38,7 @@ import androidx.compose.material.TextFieldDefaults
 import androidx.compose.material.TextButton
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.Search
@@ -53,9 +54,11 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
@@ -85,7 +88,7 @@ import javax.swing.JFileChooser
 import kotlinx.coroutines.delay
 
 private const val APP_NAME = "MemoForMac"
-private const val APP_VERSION = "1.0.0"
+private const val APP_VERSION = "1.0.1"
 private val UPDATE_URL =
     System.getProperty("memoformac.updateUrl")
         ?: System.getenv("MEMOFORMAC_UPDATE_URL")
@@ -123,6 +126,7 @@ private fun MemoForMacApp() {
     var ascending by remember { mutableStateOf(false) }
     var showSortMenu by remember { mutableStateOf(false) }
     var showSettings by remember { mutableStateOf(false) }
+    var pendingDeleteMemo by remember { mutableStateOf<Memo?>(null) }
     var linkedPaneId by remember { mutableStateOf<String?>(null) }
     val poppedOutMemoIds = remember { mutableStateListOf<String>() }
 
@@ -145,6 +149,17 @@ private fun MemoForMacApp() {
     val popOutMemo: (Memo) -> Unit = { linked ->
         if (linked.id !in poppedOutMemoIds) {
             poppedOutMemoIds.add(linked.id)
+        }
+    }
+    val deleteMemo: (Memo) -> Unit = { memo ->
+        repository.delete(memo)
+        memos.removeAll { it.id == memo.id }
+        poppedOutMemoIds.remove(memo.id)
+        if (linkedPaneId == memo.id) {
+            linkedPaneId = null
+        }
+        if (selectedId == memo.id) {
+            selectedId = memos.firstOrNull()?.id
         }
     }
 
@@ -198,6 +213,7 @@ private fun MemoForMacApp() {
                             settingsStore.save(settings)
                         }
                     },
+                    onDeleteRequest = { pendingDeleteMemo = it },
                 )
 
                 Divider(Modifier.fillMaxHeight().width(1.dp), color = palette.border)
@@ -251,6 +267,18 @@ private fun MemoForMacApp() {
                 onChange = {
                     settings = it
                     settingsStore.save(it)
+                },
+            )
+        }
+
+        pendingDeleteMemo?.let { memo ->
+            DeleteMemoDialog(
+                memo = memo,
+                palette = palette,
+                onDismiss = { pendingDeleteMemo = null },
+                onConfirm = {
+                    deleteMemo(memo)
+                    pendingDeleteMemo = null
                 },
             )
         }
@@ -317,6 +345,7 @@ private fun Sidebar(
     onSelect: (String) -> Unit,
     onNewMemo: () -> Unit,
     onChooseStorage: () -> Unit,
+    onDeleteRequest: (Memo) -> Unit,
 ) {
     Column(
         Modifier
@@ -388,20 +417,21 @@ private fun Sidebar(
                     .clickable(onClick = onToggleDirection),
                 contentAlignment = Alignment.Center,
             ) {
-                Canvas(Modifier.size(18.dp)) {
-                    val triangle = Path().apply {
-                        if (ascending) {
-                            moveTo(size.width / 2f, 0f)
-                            lineTo(size.width, size.height)
-                            lineTo(0f, size.height)
-                        } else {
-                            moveTo(0f, 0f)
-                            lineTo(size.width, 0f)
-                            lineTo(size.width / 2f, size.height)
+                Canvas(Modifier.size(16.dp)) {
+                    rotate(if (ascending) 180f else 0f) {
+                        drawRoundRect(
+                            color = palette.text,
+                            topLeft = Offset(size.width * 0.12f, size.height * 0.18f),
+                            size = Size(size.width * 0.76f, size.height * 0.18f),
+                            cornerRadius = androidx.compose.ui.geometry.CornerRadius(2.6f, 2.6f),
+                        )
+                        val triangle = Path().apply {
+                            moveTo(size.width * 0.16f, size.height * 0.36f)
+                            quadraticTo(size.width * 0.5f, size.height * 0.92f, size.width * 0.84f, size.height * 0.36f)
+                            close()
                         }
-                        close()
+                        drawPath(triangle, palette.text)
                     }
-                    drawPath(triangle, palette.text)
                 }
             }
             Spacer(Modifier.weight(1f))
@@ -425,6 +455,7 @@ private fun Sidebar(
                     selected = memo.id == selectedId,
                     palette = palette,
                     onClick = { onSelect(memo.id) },
+                    onDeleteRequest = { onDeleteRequest(memo) },
                 )
             }
         }
@@ -432,34 +463,50 @@ private fun Sidebar(
 }
 
 @Composable
-private fun MemoListItem(memo: Memo, selected: Boolean, palette: AppPalette, onClick: () -> Unit) {
+private fun MemoListItem(
+    memo: Memo,
+    selected: Boolean,
+    palette: AppPalette,
+    onClick: () -> Unit,
+    onDeleteRequest: () -> Unit,
+) {
     val shape = RoundedCornerShape(18.dp)
-    Column(
+    Row(
         Modifier
             .fillMaxWidth()
             .clip(shape)
             .background(if (selected) palette.selected else palette.card)
             .border(1.dp, if (selected) palette.primary else palette.border, shape)
             .clickable(onClick = onClick)
-            .padding(12.dp)
+            .padding(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(
-            text = memo.title.ifBlank { "Untitled" },
-            fontWeight = FontWeight.SemiBold,
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            color = palette.text,
-        )
-        Spacer(Modifier.height(4.dp))
-        Text(
-            text = memo.content.lineSequence().firstOrNull().orEmpty(),
-            maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            color = palette.muted,
-            fontSize = 12.sp,
-        )
-        Spacer(Modifier.height(6.dp))
-        Text(formatDate(memo.updatedAt), color = palette.muted, fontSize = 11.sp)
+        Column(Modifier.weight(1f)) {
+            Text(
+                text = memo.title.ifBlank { "Untitled" },
+                fontWeight = FontWeight.SemiBold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                color = palette.text,
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(
+                text = memo.content.lineSequence().firstOrNull().orEmpty(),
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                color = palette.muted,
+                fontSize = 12.sp,
+            )
+            Spacer(Modifier.height(6.dp))
+            Text(formatDate(memo.updatedAt), color = palette.muted, fontSize = 11.sp)
+        }
+        Spacer(Modifier.width(8.dp))
+        IconButton(
+            onClick = onDeleteRequest,
+            modifier = Modifier.size(34.dp),
+        ) {
+            Icon(Icons.Default.Delete, contentDescription = "Delete Memo", tint = palette.muted, modifier = Modifier.size(18.dp))
+        }
     }
 }
 
@@ -673,6 +720,7 @@ private fun LinedEditor(
             onValueChange = onValueChange,
             modifier = Modifier
                 .fillMaxSize()
+                .padding(top = if (template == PaperTemplate.RegularLines) 4.dp else 0.dp)
                 .pointerInput(value, linkRanges) {
                     detectTapGestures { position ->
                         val layout = layoutResult ?: return@detectTapGestures
@@ -699,6 +747,40 @@ private fun LinedEditor(
             }
         )
     }
+}
+
+@Composable
+private fun DeleteMemoDialog(
+    memo: Memo,
+    palette: AppPalette,
+    onDismiss: () -> Unit,
+    onConfirm: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Delete Memo?", color = palette.text) },
+        text = {
+            Text(
+                "This will permanently delete \"${memo.title.ifBlank { "Untitled" }}\". This action cannot be undone.",
+                color = palette.muted,
+            )
+        },
+        confirmButton = {
+            Button(
+                onClick = onConfirm,
+                shape = RoundedCornerShape(16.dp),
+                colors = ButtonDefaults.buttonColors(backgroundColor = palette.primary, contentColor = Color.White),
+            ) {
+                Text("Delete", color = Color.White)
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) {
+                Text("Cancel", color = palette.primary)
+            }
+        },
+        backgroundColor = palette.card,
+    )
 }
 
 @Composable
@@ -950,6 +1032,10 @@ private class MemoRepository(private val directory: File) {
             setProperty("updatedAt", memo.updatedAt.toString())
         }
         memoFile(memo.id).outputStream().use { properties.store(it, APP_NAME) }
+    }
+
+    fun delete(memo: Memo) {
+        Files.deleteIfExists(memoFile(memo.id).toPath())
     }
 
     private fun loadMemo(file: File): Memo? = runCatching {
