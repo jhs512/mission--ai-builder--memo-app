@@ -1,0 +1,13 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(./gradlew tasks *)",
+      "Bash(java -version)",
+      "Bash(/usr/libexec/java_home -V)",
+      "Bash(./gradlew jvmRun)",
+      "Bash(./gradlew :composeApp:run)",
+      "Bash(./gradlew :composeApp:compileKotlinJvm)",
+      "Bash(xargs -I{} jar tf {})"
+    ]
+  }
+}
