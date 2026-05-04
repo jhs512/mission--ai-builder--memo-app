@@ -1,0 +1,9 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(./gradlew.bat :composeApp:desktopTest)",
+      "Bash(./gradlew.bat :composeApp:run)",
+      "Bash(./gradlew.bat :composeApp:compileKotlinDesktop)"
+    ]
+  }
+}
