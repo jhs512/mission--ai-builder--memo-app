@@ -30,6 +30,7 @@ fun App(
     val appState = remember { AppState(scope, fileSystemManager, settingsRepository) }
 
     val fileTree by appState.fileTree.collectAsState()
+    val tagIndex by appState.tagIndex.collectAsState()
     val primaryPanel by appState.primaryPanel.collectAsState()
     val secondaryPanel by appState.secondaryPanel.collectAsState()
     val splitDirection by appState.splitDirection.collectAsState()
@@ -41,6 +42,7 @@ fun App(
             Row(modifier = Modifier.fillMaxSize()) {
                 SidebarPanel(
                     fileTree = fileTree,
+                    tagIndex = tagIndex,
                     onSelectVault = {
                         onPickDirectory?.invoke()?.let { appState.setVaultPath(it) }
                     },

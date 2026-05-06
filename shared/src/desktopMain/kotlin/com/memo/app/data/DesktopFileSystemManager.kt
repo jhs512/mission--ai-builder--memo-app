@@ -49,4 +49,19 @@ class DesktopFileSystemManager : FileSystemManager {
         p.parent?.let { fs.createDirectories(it) }
         fs.write(p) { writeUtf8(content) }
     }
+
+    override fun listMarkdownFiles(rootPath: String): List<String> {
+        val result = mutableListOf<String>()
+        collectMarkdownFiles(rootPath.toPath(), result)
+        return result
+    }
+
+    private fun collectMarkdownFiles(dir: Path, result: MutableList<String>) {
+        try {
+            fs.list(dir).forEach { path ->
+                if (fs.metadata(path).isDirectory) collectMarkdownFiles(path, result)
+                else if (path.name.endsWith(".md")) result.add(path.toString())
+            }
+        } catch (_: Exception) {}
+    }
 }

@@ -1,7 +1,6 @@
 package com.memo.app.ui.sidebar
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -10,14 +9,19 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.FolderOpen
-import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Tab
+import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
@@ -27,10 +31,13 @@ import com.memo.app.domain.FileNode
 @Composable
 fun SidebarPanel(
     fileTree: FileNode?,
+    tagIndex: Map<String, List<String>>,
     onSelectVault: () -> Unit,
     onFileClick: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    var selectedTab by remember { mutableIntStateOf(0) }
+
     Surface(
         modifier = modifier,
         color = MaterialTheme.colorScheme.surfaceVariant,
@@ -60,20 +67,55 @@ fun SidebarPanel(
                     )
                 }
             }
+
+            TabRow(
+                selectedTabIndex = selectedTab,
+                containerColor = MaterialTheme.colorScheme.surfaceVariant,
+            ) {
+                Tab(
+                    selected = selectedTab == 0,
+                    onClick = { selectedTab = 0 },
+                    text = {
+                        Text("파일", style = MaterialTheme.typography.labelSmall)
+                    },
+                )
+                Tab(
+                    selected = selectedTab == 1,
+                    onClick = { selectedTab = 1 },
+                    text = {
+                        Text(
+                            text = if (tagIndex.isEmpty()) "태그" else "태그 (${tagIndex.size})",
+                            style = MaterialTheme.typography.labelSmall,
+                        )
+                    },
+                )
+            }
             HorizontalDivider()
-            if (fileTree == null) {
-                Box(
-                    modifier = Modifier.fillMaxSize(),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Button(onClick = onSelectVault) {
-                        Text("저장소 선택")
+
+            when (selectedTab) {
+                0 -> if (fileTree == null) {
+                    Column(
+                        modifier = Modifier.fillMaxSize(),
+                        verticalArrangement = Arrangement.Center,
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                    ) {
+                        androidx.compose.material3.Button(onClick = onSelectVault) {
+                            Text("저장소 선택")
+                        }
                     }
+                } else {
+                    FileTreePanel(
+                        nodes = fileTree.children,
+                        onFileClick = onFileClick,
+                        modifier = Modifier.fillMaxSize(),
+                    )
                 }
-            } else {
-                FileTreePanel(
-                    nodes = fileTree.children,
-                    onFileClick = onFileClick,
+                1 -> TagPanel(
+                    tagIndex = tagIndex,
+                    onFileClick = { path ->
+                        onFileClick(path)
+                        selectedTab = 0
+                    },
                     modifier = Modifier.fillMaxSize(),
                 )
             }

@@ -2,6 +2,7 @@ package com.memo.app.ui
 
 import com.memo.app.data.FileSystemManager
 import com.memo.app.data.SettingsRepository
+import com.memo.app.data.TagManager
 import com.memo.app.domain.AppSettings
 import com.memo.app.domain.FileNode
 import com.memo.app.ui.model.EditorTab
@@ -43,6 +44,10 @@ class AppState(
     private val _secondaryContent = MutableStateFlow("")
     val secondaryContent: StateFlow<String> = _secondaryContent.asStateFlow()
 
+    private val tagManager = TagManager(fileSystemManager)
+    private val _tagIndex = MutableStateFlow<Map<String, List<String>>>(emptyMap())
+    val tagIndex: StateFlow<Map<String, List<String>>> = _tagIndex.asStateFlow()
+
     init {
         scope.launch {
             val settings = settingsRepository.getSettings()
@@ -64,6 +69,16 @@ class AppState(
             _fileTree.value = fileSystemManager.buildFileTree(path)
         } catch (_: Exception) {
             _fileTree.value = null
+        }
+        rebuildTagIndex()
+    }
+
+    private fun rebuildTagIndex() {
+        val path = _vaultPath.value ?: return
+        scope.launch {
+            try {
+                _tagIndex.value = tagManager.buildTagIndex(path)
+            } catch (_: Exception) {}
         }
     }
 
