@@ -27,13 +27,18 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.memo.app.domain.FileNode
+import com.memo.app.domain.SearchResult
 
 @Composable
 fun SidebarPanel(
     fileTree: FileNode?,
     tagIndex: Map<String, List<String>>,
+    searchQuery: String,
+    searchResults: List<SearchResult>,
+    isSearching: Boolean,
     onSelectVault: () -> Unit,
     onFileClick: (String) -> Unit,
+    onSearch: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var selectedTab by remember { mutableIntStateOf(0) }
@@ -89,6 +94,13 @@ fun SidebarPanel(
                         )
                     },
                 )
+                Tab(
+                    selected = selectedTab == 2,
+                    onClick = { selectedTab = 2 },
+                    text = {
+                        Text("검색", style = MaterialTheme.typography.labelSmall)
+                    },
+                )
             }
             HorizontalDivider()
 
@@ -113,6 +125,17 @@ fun SidebarPanel(
                 1 -> TagPanel(
                     tagIndex = tagIndex,
                     onFileClick = { path ->
+                        onFileClick(path)
+                        selectedTab = 0
+                    },
+                    modifier = Modifier.fillMaxSize(),
+                )
+                2 -> SearchPanel(
+                    query = searchQuery,
+                    results = searchResults,
+                    isSearching = isSearching,
+                    onQueryChange = onSearch,
+                    onResultClick = { path ->
                         onFileClick(path)
                         selectedTab = 0
                     },

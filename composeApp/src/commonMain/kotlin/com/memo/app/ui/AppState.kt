@@ -1,10 +1,13 @@
 package com.memo.app.ui
 
 import com.memo.app.data.FileSystemManager
+import com.memo.app.data.SearchIndex
 import com.memo.app.data.SettingsRepository
 import com.memo.app.data.TagManager
 import com.memo.app.domain.AppSettings
 import com.memo.app.domain.FileNode
+import com.memo.app.domain.FrontmatterParser
+import com.memo.app.domain.SearchResult
 import com.memo.app.ui.model.EditorTab
 import com.memo.app.ui.model.Panel
 import com.memo.app.ui.model.SplitDirection
@@ -19,6 +22,7 @@ class AppState(
     private val scope: CoroutineScope,
     private val fileSystemManager: FileSystemManager,
     private val settingsRepository: SettingsRepository,
+    private val searchIndex: SearchIndex,
 ) {
     private val _fileTree = MutableStateFlow<FileNode?>(null)
     val fileTree: StateFlow<FileNode?> = _fileTree.asStateFlow()
@@ -48,6 +52,16 @@ class AppState(
     private val _tagIndex = MutableStateFlow<Map<String, List<String>>>(emptyMap())
     val tagIndex: StateFlow<Map<String, List<String>>> = _tagIndex.asStateFlow()
 
+    // 검색
+    private val _searchQuery = MutableStateFlow("")
+    val searchQuery: StateFlow<String> = _searchQuery.asStateFlow()
+
+    private val _searchResults = MutableStateFlow<List<SearchResult>>(emptyList())
+    val searchResults: StateFlow<List<SearchResult>> = _searchResults.asStateFlow()
+
+    private val _isSearching = MutableStateFlow(false)
+    val isSearching: StateFlow<Boolean> = _isSearching.asStateFlow()
+
     init {
         scope.launch {
             val settings = settingsRepository.getSettings()
@@ -60,6 +74,7 @@ class AppState(
             _vaultPath.value = path
             settingsRepository.saveSettings(AppSettings(vaultPath = path))
             refreshFileTree()
+            indexVault(path)
         }
     }
 
@@ -73,12 +88,16 @@ class AppState(
         rebuildTagIndex()
     }
 
-    private fun rebuildTagIndex() {
-        val path = _vaultPath.value ?: return
+    fun search(query: String) {
+        _searchQuery.value = query
+        if (query.isBlank()) {
+            _searchResults.value = emptyList()
+            return
+        }
         scope.launch {
-            try {
-                _tagIndex.value = tagManager.buildTagIndex(path)
-            } catch (_: Exception) {}
+            _isSearching.value = true
+            _searchResults.value = searchIndex.search(query)
+            _isSearching.value = false
         }
     }
 
@@ -131,6 +150,12 @@ class AppState(
                         if (t.id == tab.id) t.copy(isDirty = false) else t
                     })
                 }
+                // 저장 시 검색 인덱스 업데이트
+                val title = tab.filePath.substringAfterLast("/").removeSuffix(".md")
+                val body = FrontmatterParser.stripFrontmatter(content)
+                val tags = FrontmatterParser.extractTags(content).joinToString(",")
+                searchIndex.indexNote(tab.filePath, title, body, tags)
+                rebuildTagIndex()
             } catch (_: Exception) {}
         }
     }
@@ -176,6 +201,30 @@ class AppState(
         }
         setContent(content, toPanelId)
         _activePanelId.value = toPanelId
+    }
+
+    private fun indexVault(rootPath: String) {
+        scope.launch {
+            try {
+                searchIndex.clear()
+                fileSystemManager.listMarkdownFiles(rootPath).forEach { filePath ->
+                    try {
+                        val content = fileSystemManager.readFile(filePath)
+                        val title = filePath.substringAfterLast("/").removeSuffix(".md")
+                        val body = FrontmatterParser.stripFrontmatter(content)
+                        val tags = FrontmatterParser.extractTags(content).joinToString(",")
+                        searchIndex.indexNote(filePath, title, body, tags)
+                    } catch (_: Exception) {}
+                }
+            } catch (_: Exception) {}
+        }
+    }
+
+    private fun rebuildTagIndex() {
+        val path = _vaultPath.value ?: return
+        scope.launch {
+            try { _tagIndex.value = tagManager.buildTagIndex(path) } catch (_: Exception) {}
+        }
     }
 
     private suspend fun loadContent(path: String, panelId: String) {

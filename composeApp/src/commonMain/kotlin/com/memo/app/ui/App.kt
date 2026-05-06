@@ -15,6 +15,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.memo.app.data.FileSystemManager
+import com.memo.app.data.SearchIndex
 import com.memo.app.data.SettingsRepository
 import com.memo.app.ui.editor.PanelCallbacks
 import com.memo.app.ui.editor.SplitEditor
@@ -24,13 +25,17 @@ import com.memo.app.ui.sidebar.SidebarPanel
 fun App(
     fileSystemManager: FileSystemManager,
     settingsRepository: SettingsRepository,
+    searchIndex: SearchIndex,
     onPickDirectory: (() -> String?)? = null,
 ) {
     val scope = rememberCoroutineScope()
-    val appState = remember { AppState(scope, fileSystemManager, settingsRepository) }
+    val appState = remember { AppState(scope, fileSystemManager, settingsRepository, searchIndex) }
 
     val fileTree by appState.fileTree.collectAsState()
     val tagIndex by appState.tagIndex.collectAsState()
+    val searchQuery by appState.searchQuery.collectAsState()
+    val searchResults by appState.searchResults.collectAsState()
+    val isSearching by appState.isSearching.collectAsState()
     val primaryPanel by appState.primaryPanel.collectAsState()
     val secondaryPanel by appState.secondaryPanel.collectAsState()
     val splitDirection by appState.splitDirection.collectAsState()
@@ -43,10 +48,14 @@ fun App(
                 SidebarPanel(
                     fileTree = fileTree,
                     tagIndex = tagIndex,
+                    searchQuery = searchQuery,
+                    searchResults = searchResults,
+                    isSearching = isSearching,
                     onSelectVault = {
                         onPickDirectory?.invoke()?.let { appState.setVaultPath(it) }
                     },
                     onFileClick = { path -> appState.openFile(path) },
+                    onSearch = { appState.search(it) },
                     modifier = Modifier
                         .width(260.dp)
                         .fillMaxHeight(),
