@@ -19,6 +19,7 @@ kotlin {
             implementation(compose.components.resources)
             implementation(project(":shared"))
             implementation(libs.kotlinx.coroutines.core)
+            implementation(libs.markdown.renderer.m3)
         }
         val desktopMain by getting {
             dependencies {

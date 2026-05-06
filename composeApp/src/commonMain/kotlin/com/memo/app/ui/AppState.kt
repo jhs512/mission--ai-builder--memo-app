@@ -21,6 +21,12 @@ class AppState(
     private val _vaultPath = MutableStateFlow<String?>(null)
     val vaultPath: StateFlow<String?> = _vaultPath.asStateFlow()
 
+    private val _selectedFilePath = MutableStateFlow<String?>(null)
+    val selectedFilePath: StateFlow<String?> = _selectedFilePath.asStateFlow()
+
+    private val _editorContent = MutableStateFlow("")
+    val editorContent: StateFlow<String> = _editorContent.asStateFlow()
+
     init {
         scope.launch {
             val settings = settingsRepository.getSettings()
@@ -42,6 +48,27 @@ class AppState(
             _fileTree.value = fileSystemManager.buildFileTree(path)
         } catch (_: Exception) {
             _fileTree.value = null
+        }
+    }
+
+    fun openFile(path: String) {
+        scope.launch {
+            _selectedFilePath.value = path
+            try {
+                _editorContent.value = fileSystemManager.readFile(path)
+            } catch (_: Exception) {
+                _editorContent.value = ""
+            }
+        }
+    }
+
+    fun saveCurrentFile(content: String) {
+        val path = _selectedFilePath.value ?: return
+        scope.launch {
+            try {
+                fileSystemManager.writeFile(path, content)
+                _editorContent.value = content
+            } catch (_: Exception) {}
         }
     }
 }
