@@ -1,22 +1,27 @@
 package com.memo.app.ui
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -35,23 +40,26 @@ import androidx.compose.ui.unit.sp
 import com.memo.app.data.FileSystemManager
 import com.memo.app.data.SearchIndex
 import com.memo.app.data.SettingsRepository
+import com.memo.app.data.TerminalSession
 import com.memo.app.ui.editor.PanelCallbacks
 import com.memo.app.ui.editor.SplitEditor
 import com.memo.app.ui.model.SplitDirection
 import com.memo.app.ui.sidebar.SidebarPanel
-import androidx.compose.runtime.rememberCoroutineScope
+import com.memo.app.ui.terminal.TerminalPanel
 
 @Composable
 fun App(
     fileSystemManager: FileSystemManager,
     settingsRepository: SettingsRepository,
     searchIndex: SearchIndex,
+    terminalSession: TerminalSession,
     onPickDirectory: (() -> String?)? = null,
 ) {
     val scope = rememberCoroutineScope()
     val appState = remember { AppState(scope, fileSystemManager, settingsRepository, searchIndex) }
 
     val fileTree by appState.fileTree.collectAsState()
+    val vaultPath by appState.vaultPath.collectAsState()
     val tagIndex by appState.tagIndex.collectAsState()
     val searchQuery by appState.searchQuery.collectAsState()
     val searchResults by appState.searchResults.collectAsState()
@@ -62,11 +70,17 @@ fun App(
     val primaryContent by appState.primaryContent.collectAsState()
     val secondaryContent by appState.secondaryContent.collectAsState()
     val activePanelId by appState.activePanelId.collectAsState()
+    val terminalLines by terminalSession.lines.collectAsState()
+    val terminalWorkingDir by terminalSession.workingDirectory.collectAsState()
+
+    LaunchedEffect(vaultPath) {
+        vaultPath?.let { terminalSession.setInitialDirectory(it) }
+    }
 
     var sidebarTab by remember { mutableIntStateOf(0) }
     var primaryIsEditing by remember { mutableStateOf(false) }
     var secondaryIsEditing by remember { mutableStateOf(false) }
-
+    var terminalVisible by remember { mutableStateOf(false) }
     var showNewNoteDialog by remember { mutableStateOf(false) }
     var newNoteName by remember { mutableStateOf("") }
 
@@ -81,28 +95,22 @@ fun App(
                     if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
                     when {
                         event.isCtrlPressed && !event.isShiftPressed && event.key == Key.S -> {
-                            appState.saveActiveContent()
-                            true
+                            appState.saveActiveContent(); true
                         }
                         event.isCtrlPressed && !event.isShiftPressed && event.key == Key.W -> {
-                            appState.closeActiveTab()
-                            true
+                            appState.closeActiveTab(); true
                         }
                         event.isCtrlPressed && !event.isShiftPressed && event.key == Key.Tab -> {
-                            appState.cycleTab(forward = true)
-                            true
+                            appState.cycleTab(forward = true); true
                         }
                         event.isCtrlPressed && event.isShiftPressed && event.key == Key.Tab -> {
-                            appState.cycleTab(forward = false)
-                            true
+                            appState.cycleTab(forward = false); true
                         }
                         event.isCtrlPressed && !event.isShiftPressed && event.key == Key.Backslash -> {
-                            appState.splitPanel(SplitDirection.HORIZONTAL)
-                            true
+                            appState.splitPanel(SplitDirection.HORIZONTAL); true
                         }
                         event.isCtrlPressed && event.isShiftPressed && event.key == Key.Backslash -> {
-                            appState.splitPanel(SplitDirection.VERTICAL)
-                            true
+                            appState.splitPanel(SplitDirection.VERTICAL); true
                         }
                         event.isCtrlPressed && !event.isShiftPressed && event.key == Key.E -> {
                             if (activePanelId == "primary") primaryIsEditing = !primaryIsEditing
@@ -110,13 +118,13 @@ fun App(
                             true
                         }
                         event.isCtrlPressed && !event.isShiftPressed && event.key == Key.N -> {
-                            newNoteName = ""
-                            showNewNoteDialog = true
-                            true
+                            newNoteName = ""; showNewNoteDialog = true; true
                         }
                         event.isCtrlPressed && event.isShiftPressed && event.key == Key.F -> {
-                            sidebarTab = 2
-                            true
+                            sidebarTab = 2; true
+                        }
+                        event.isCtrlPressed && event.key == Key.Grave -> {
+                            terminalVisible = !terminalVisible; true
                         }
                         else -> false
                     }
@@ -141,36 +149,54 @@ fun App(
                         .fillMaxHeight(),
                 )
                 VerticalDivider()
-                SplitEditor(
-                    primaryPanel = primaryPanel,
-                    secondaryPanel = secondaryPanel,
-                    splitDirection = splitDirection,
-                    primaryContent = primaryContent,
-                    secondaryContent = secondaryContent,
-                    onPrimary = PanelCallbacks(
-                        onTabSelect = { appState.selectTab(it, "primary") },
-                        onTabClose = { appState.closeTab(it, "primary") },
-                        onTabReorder = { from, to -> appState.reorderTabs("primary", from, to) },
-                        onContentChange = { appState.markDirty("primary") },
-                        onSave = { appState.saveContent("primary", it) },
-                        isEditing = primaryIsEditing,
-                        onToggleEdit = { primaryIsEditing = !primaryIsEditing },
-                    ),
-                    onSecondary = PanelCallbacks(
-                        onTabSelect = { appState.selectTab(it, "secondary") },
-                        onTabClose = { appState.closeTab(it, "secondary") },
-                        onTabReorder = { from, to -> appState.reorderTabs("secondary", from, to) },
-                        onContentChange = { appState.markDirty("secondary") },
-                        onSave = { appState.saveContent("secondary", it) },
-                        isEditing = secondaryIsEditing,
-                        onToggleEdit = { secondaryIsEditing = !secondaryIsEditing },
-                    ),
-                    onSplit = { appState.splitPanel(it) },
-                    onCloseSplit = { appState.closeSplit() },
+                Column(
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxHeight(),
-                )
+                ) {
+                    SplitEditor(
+                        primaryPanel = primaryPanel,
+                        secondaryPanel = secondaryPanel,
+                        splitDirection = splitDirection,
+                        primaryContent = primaryContent,
+                        secondaryContent = secondaryContent,
+                        onPrimary = PanelCallbacks(
+                            onTabSelect = { appState.selectTab(it, "primary") },
+                            onTabClose = { appState.closeTab(it, "primary") },
+                            onTabReorder = { from, to -> appState.reorderTabs("primary", from, to) },
+                            onContentChange = { appState.markDirty("primary") },
+                            onSave = { appState.saveContent("primary", it) },
+                            isEditing = primaryIsEditing,
+                            onToggleEdit = { primaryIsEditing = !primaryIsEditing },
+                        ),
+                        onSecondary = PanelCallbacks(
+                            onTabSelect = { appState.selectTab(it, "secondary") },
+                            onTabClose = { appState.closeTab(it, "secondary") },
+                            onTabReorder = { from, to -> appState.reorderTabs("secondary", from, to) },
+                            onContentChange = { appState.markDirty("secondary") },
+                            onSave = { appState.saveContent("secondary", it) },
+                            isEditing = secondaryIsEditing,
+                            onToggleEdit = { secondaryIsEditing = !secondaryIsEditing },
+                        ),
+                        onSplit = { appState.splitPanel(it) },
+                        onCloseSplit = { appState.closeSplit() },
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxSize(),
+                    )
+                    if (terminalVisible) {
+                        HorizontalDivider()
+                        TerminalPanel(
+                            lines = terminalLines,
+                            workingDirectory = terminalWorkingDir,
+                            onCommand = { terminalSession.sendCommand(it) },
+                            onClose = { terminalVisible = false },
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .height(220.dp),
+                        )
+                    }
+                }
             }
         }
     }
@@ -204,9 +230,7 @@ fun App(
             confirmButton = {
                 TextButton(
                     onClick = {
-                        if (newNoteName.isNotBlank()) {
-                            appState.createNote(newNoteName.trim())
-                        }
+                        if (newNoteName.isNotBlank()) appState.createNote(newNoteName.trim())
                         showNewNoteDialog = false
                     },
                 ) { Text("만들기") }
