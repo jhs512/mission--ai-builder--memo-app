@@ -27,6 +27,8 @@ fun SplitEditor(
         PanelEditor(
             panel = primaryPanel,
             content = primaryContent,
+            isEditing = onPrimary.isEditing,
+            onToggleEdit = onPrimary.onToggleEdit,
             onTabSelect = onPrimary.onTabSelect,
             onTabClose = onPrimary.onTabClose,
             onTabReorder = onPrimary.onTabReorder,
@@ -43,6 +45,8 @@ fun SplitEditor(
             PanelEditor(
                 panel = primaryPanel,
                 content = primaryContent,
+                isEditing = onPrimary.isEditing,
+                onToggleEdit = onPrimary.onToggleEdit,
                 onTabSelect = onPrimary.onTabSelect,
                 onTabClose = onPrimary.onTabClose,
                 onTabReorder = onPrimary.onTabReorder,
@@ -56,6 +60,8 @@ fun SplitEditor(
             PanelEditor(
                 panel = secondaryPanel,
                 content = secondaryContent,
+                isEditing = onSecondary.isEditing,
+                onToggleEdit = onSecondary.onToggleEdit,
                 onTabSelect = onSecondary.onTabSelect,
                 onTabClose = onSecondary.onTabClose,
                 onTabReorder = onSecondary.onTabReorder,
@@ -70,6 +76,8 @@ fun SplitEditor(
             PanelEditor(
                 panel = primaryPanel,
                 content = primaryContent,
+                isEditing = onPrimary.isEditing,
+                onToggleEdit = onPrimary.onToggleEdit,
                 onTabSelect = onPrimary.onTabSelect,
                 onTabClose = onPrimary.onTabClose,
                 onTabReorder = onPrimary.onTabReorder,
@@ -83,6 +91,8 @@ fun SplitEditor(
             PanelEditor(
                 panel = secondaryPanel,
                 content = secondaryContent,
+                isEditing = onSecondary.isEditing,
+                onToggleEdit = onSecondary.onToggleEdit,
                 onTabSelect = onSecondary.onTabSelect,
                 onTabClose = onSecondary.onTabClose,
                 onTabReorder = onSecondary.onTabReorder,
@@ -102,4 +112,6 @@ data class PanelCallbacks(
     val onTabReorder: (Int, Int) -> Unit,
     val onContentChange: (String) -> Unit,
     val onSave: (String) -> Unit,
+    val isEditing: Boolean = false,
+    val onToggleEdit: () -> Unit = {},
 )

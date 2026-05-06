@@ -12,6 +12,8 @@ import com.memo.app.ui.model.SplitDirection
 fun PanelEditor(
     panel: Panel,
     content: String,
+    isEditing: Boolean,
+    onToggleEdit: () -> Unit,
     onTabSelect: (tabId: String) -> Unit,
     onTabClose: (tabId: String) -> Unit,
     onTabReorder: (fromIndex: Int, toIndex: Int) -> Unit,
@@ -35,6 +37,8 @@ fun PanelEditor(
         EditorPane(
             filePath = panel.activeTab?.filePath,
             content = content,
+            isEditing = isEditing,
+            onToggleEdit = onToggleEdit,
             onContentChange = onContentChange,
             onSave = onSave,
             modifier = Modifier.fillMaxSize(),

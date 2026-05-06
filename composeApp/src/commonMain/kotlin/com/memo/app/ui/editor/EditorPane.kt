@@ -22,6 +22,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.TextStyle
@@ -33,6 +34,8 @@ import androidx.compose.ui.unit.sp
 fun EditorPane(
     filePath: String?,
     content: String,
+    isEditing: Boolean,
+    onToggleEdit: () -> Unit,
     onContentChange: (String) -> Unit = {},
     onSave: (String) -> Unit,
     modifier: Modifier = Modifier,
@@ -48,7 +51,6 @@ fun EditorPane(
         return
     }
 
-    var isEditing by remember(filePath) { mutableStateOf(false) }
     var localContent by remember(filePath) { mutableStateOf(content) }
 
     Column(modifier = modifier) {
@@ -67,7 +69,7 @@ fun EditorPane(
             IconButton(
                 onClick = {
                     if (isEditing) onSave(localContent)
-                    isEditing = !isEditing
+                    onToggleEdit()
                 },
             ) {
                 Icon(

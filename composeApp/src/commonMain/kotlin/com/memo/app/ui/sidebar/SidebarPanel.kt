@@ -18,10 +18,6 @@ import androidx.compose.material3.Tab
 import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextOverflow
@@ -36,13 +32,13 @@ fun SidebarPanel(
     searchQuery: String,
     searchResults: List<SearchResult>,
     isSearching: Boolean,
+    selectedTab: Int,
+    onTabChange: (Int) -> Unit,
     onSelectVault: () -> Unit,
     onFileClick: (String) -> Unit,
     onSearch: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    var selectedTab by remember { mutableIntStateOf(0) }
-
     Surface(
         modifier = modifier,
         color = MaterialTheme.colorScheme.surfaceVariant,
@@ -79,14 +75,12 @@ fun SidebarPanel(
             ) {
                 Tab(
                     selected = selectedTab == 0,
-                    onClick = { selectedTab = 0 },
-                    text = {
-                        Text("파일", style = MaterialTheme.typography.labelSmall)
-                    },
+                    onClick = { onTabChange(0) },
+                    text = { Text("파일", style = MaterialTheme.typography.labelSmall) },
                 )
                 Tab(
                     selected = selectedTab == 1,
-                    onClick = { selectedTab = 1 },
+                    onClick = { onTabChange(1) },
                     text = {
                         Text(
                             text = if (tagIndex.isEmpty()) "태그" else "태그 (${tagIndex.size})",
@@ -96,10 +90,8 @@ fun SidebarPanel(
                 )
                 Tab(
                     selected = selectedTab == 2,
-                    onClick = { selectedTab = 2 },
-                    text = {
-                        Text("검색", style = MaterialTheme.typography.labelSmall)
-                    },
+                    onClick = { onTabChange(2) },
+                    text = { Text("검색", style = MaterialTheme.typography.labelSmall) },
                 )
             }
             HorizontalDivider()
@@ -126,7 +118,7 @@ fun SidebarPanel(
                     tagIndex = tagIndex,
                     onFileClick = { path ->
                         onFileClick(path)
-                        selectedTab = 0
+                        onTabChange(0)
                     },
                     modifier = Modifier.fillMaxSize(),
                 )
@@ -137,7 +129,7 @@ fun SidebarPanel(
                     onQueryChange = onSearch,
                     onResultClick = { path ->
                         onFileClick(path)
-                        selectedTab = 0
+                        onTabChange(0)
                     },
                     modifier = Modifier.fillMaxSize(),
                 )

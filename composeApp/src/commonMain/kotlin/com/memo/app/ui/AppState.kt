@@ -88,6 +88,40 @@ class AppState(
         rebuildTagIndex()
     }
 
+    fun saveActiveContent() {
+        val panelId = _activePanelId.value
+        saveContent(panelId, getContent(panelId))
+    }
+
+    fun cycleTab(forward: Boolean) {
+        val panelId = _activePanelId.value
+        val panel = getPanel(panelId) ?: return
+        if (panel.tabs.size < 2) return
+        val currentIndex = panel.tabs.indexOfFirst { it.id == panel.activeTabId }
+        val nextIndex = if (forward) (currentIndex + 1) % panel.tabs.size
+                        else (currentIndex - 1 + panel.tabs.size) % panel.tabs.size
+        selectTab(panel.tabs[nextIndex].id, panelId)
+    }
+
+    fun createNote(name: String) {
+        val vaultPath = _vaultPath.value ?: return
+        scope.launch {
+            val fileName = if (name.endsWith(".md")) name else "$name.md"
+            val filePath = "$vaultPath/$fileName"
+            try {
+                fileSystemManager.writeFile(filePath, "")
+                refreshFileTree()
+                openFile(filePath)
+            } catch (_: Exception) {}
+        }
+    }
+
+    fun closeActiveTab() {
+        val panelId = _activePanelId.value
+        val tab = getPanel(panelId)?.activeTab ?: return
+        closeTab(tab.id, panelId)
+    }
+
     fun search(query: String) {
         _searchQuery.value = query
         if (query.isBlank()) {
