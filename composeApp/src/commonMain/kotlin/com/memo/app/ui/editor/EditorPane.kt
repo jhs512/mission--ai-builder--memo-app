@@ -33,6 +33,7 @@ import androidx.compose.ui.unit.sp
 fun EditorPane(
     filePath: String?,
     content: String,
+    onContentChange: (String) -> Unit = {},
     onSave: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -80,7 +81,10 @@ fun EditorPane(
         if (isEditing) {
             BasicTextField(
                 value = localContent,
-                onValueChange = { localContent = it },
+                onValueChange = {
+                    localContent = it
+                    onContentChange(it)
+                },
                 modifier = Modifier
                     .fillMaxSize()
                     .verticalScroll(rememberScrollState())

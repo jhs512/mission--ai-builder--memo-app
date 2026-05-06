@@ -4,11 +4,15 @@ import com.memo.app.data.FileSystemManager
 import com.memo.app.data.SettingsRepository
 import com.memo.app.domain.AppSettings
 import com.memo.app.domain.FileNode
+import com.memo.app.ui.model.EditorTab
+import com.memo.app.ui.model.Panel
+import com.memo.app.ui.model.SplitDirection
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlin.random.Random
 
 class AppState(
     private val scope: CoroutineScope,
@@ -21,16 +25,28 @@ class AppState(
     private val _vaultPath = MutableStateFlow<String?>(null)
     val vaultPath: StateFlow<String?> = _vaultPath.asStateFlow()
 
-    private val _selectedFilePath = MutableStateFlow<String?>(null)
-    val selectedFilePath: StateFlow<String?> = _selectedFilePath.asStateFlow()
+    private val _primaryPanel = MutableStateFlow(Panel(id = "primary"))
+    val primaryPanel: StateFlow<Panel> = _primaryPanel.asStateFlow()
 
-    private val _editorContent = MutableStateFlow("")
-    val editorContent: StateFlow<String> = _editorContent.asStateFlow()
+    private val _secondaryPanel = MutableStateFlow<Panel?>(null)
+    val secondaryPanel: StateFlow<Panel?> = _secondaryPanel.asStateFlow()
+
+    private val _splitDirection = MutableStateFlow(SplitDirection.HORIZONTAL)
+    val splitDirection: StateFlow<SplitDirection> = _splitDirection.asStateFlow()
+
+    private val _activePanelId = MutableStateFlow("primary")
+    val activePanelId: StateFlow<String> = _activePanelId.asStateFlow()
+
+    private val _primaryContent = MutableStateFlow("")
+    val primaryContent: StateFlow<String> = _primaryContent.asStateFlow()
+
+    private val _secondaryContent = MutableStateFlow("")
+    val secondaryContent: StateFlow<String> = _secondaryContent.asStateFlow()
 
     init {
         scope.launch {
             val settings = settingsRepository.getSettings()
-            settings.vaultPath?.let { path -> setVaultPath(path) }
+            settings.vaultPath?.let { setVaultPath(it) }
         }
     }
 
@@ -51,24 +67,122 @@ class AppState(
         }
     }
 
-    fun openFile(path: String) {
+    fun openFile(path: String, targetPanelId: String? = null) {
+        val panelId = targetPanelId ?: _activePanelId.value
         scope.launch {
-            _selectedFilePath.value = path
-            try {
-                _editorContent.value = fileSystemManager.readFile(path)
-            } catch (_: Exception) {
-                _editorContent.value = ""
+            val existing = getPanel(panelId)?.tabs?.find { it.filePath == path }
+            if (existing != null) {
+                selectTab(existing.id, panelId)
+                return@launch
             }
+            val tab = EditorTab(id = generateId(), filePath = path)
+            updatePanel(panelId) { panel ->
+                panel.copy(tabs = panel.tabs + tab, activeTabId = tab.id)
+            }
+            loadContent(path, panelId)
+            _activePanelId.value = panelId
         }
     }
 
-    fun saveCurrentFile(content: String) {
-        val path = _selectedFilePath.value ?: return
+    fun selectTab(tabId: String, panelId: String) {
+        val tab = getPanel(panelId)?.tabs?.find { it.id == tabId } ?: return
+        updatePanel(panelId) { it.copy(activeTabId = tabId) }
+        _activePanelId.value = panelId
+        scope.launch { loadContent(tab.filePath, panelId) }
+    }
+
+    fun closeTab(tabId: String, panelId: String) {
+        val panel = getPanel(panelId) ?: return
+        val newTabs = panel.tabs.filter { it.id != tabId }
+        val newActiveId = if (panel.activeTabId == tabId) newTabs.lastOrNull()?.id
+                          else panel.activeTabId
+        updatePanel(panelId) { it.copy(tabs = newTabs, activeTabId = newActiveId) }
+        if (newActiveId != null) {
+            newTabs.find { it.id == newActiveId }?.let { t ->
+                scope.launch { loadContent(t.filePath, panelId) }
+            }
+        } else {
+            setContent("", panelId)
+        }
+    }
+
+    fun saveContent(panelId: String, content: String) {
+        val tab = getPanel(panelId)?.activeTab ?: return
         scope.launch {
             try {
-                fileSystemManager.writeFile(path, content)
-                _editorContent.value = content
+                fileSystemManager.writeFile(tab.filePath, content)
+                updatePanel(panelId) { panel ->
+                    panel.copy(tabs = panel.tabs.map { t ->
+                        if (t.id == tab.id) t.copy(isDirty = false) else t
+                    })
+                }
             } catch (_: Exception) {}
         }
     }
+
+    fun markDirty(panelId: String) {
+        val tab = getPanel(panelId)?.activeTab ?: return
+        updatePanel(panelId) { panel ->
+            panel.copy(tabs = panel.tabs.map { t ->
+                if (t.id == tab.id) t.copy(isDirty = true) else t
+            })
+        }
+    }
+
+    fun splitPanel(direction: SplitDirection) {
+        if (_secondaryPanel.value != null) return
+        _splitDirection.value = direction
+        _secondaryPanel.value = Panel(id = "secondary")
+    }
+
+    fun closeSplit() {
+        _secondaryPanel.value = null
+        _secondaryContent.value = ""
+        if (_activePanelId.value == "secondary") _activePanelId.value = "primary"
+    }
+
+    fun reorderTabs(panelId: String, fromIndex: Int, toIndex: Int) {
+        if (fromIndex == toIndex) return
+        updatePanel(panelId) { panel ->
+            val tabs = panel.tabs.toMutableList()
+            val tab = tabs.removeAt(fromIndex)
+            tabs.add(toIndex.coerceIn(0, tabs.size), tab)
+            panel.copy(tabs = tabs)
+        }
+    }
+
+    fun moveTabToPanel(tabId: String, fromPanelId: String, toPanelId: String) {
+        val tab = getPanel(fromPanelId)?.tabs?.find { it.id == tabId } ?: return
+        val content = getContent(fromPanelId)
+        closeTab(tabId, fromPanelId)
+        val newTab = tab.copy(id = generateId())
+        updatePanel(toPanelId) { panel ->
+            panel.copy(tabs = panel.tabs + newTab, activeTabId = newTab.id)
+        }
+        setContent(content, toPanelId)
+        _activePanelId.value = toPanelId
+    }
+
+    private suspend fun loadContent(path: String, panelId: String) {
+        val content = try { fileSystemManager.readFile(path) } catch (_: Exception) { "" }
+        setContent(content, panelId)
+    }
+
+    private fun setContent(content: String, panelId: String) {
+        if (panelId == "primary") _primaryContent.value = content
+        else _secondaryContent.value = content
+    }
+
+    private fun getContent(panelId: String): String =
+        if (panelId == "primary") _primaryContent.value else _secondaryContent.value
+
+    private fun updatePanel(panelId: String, update: (Panel) -> Panel) {
+        if (panelId == "primary") _primaryPanel.value = update(_primaryPanel.value)
+        else _secondaryPanel.value = _secondaryPanel.value?.let { update(it) }
+    }
+
+    private fun getPanel(panelId: String): Panel? =
+        if (panelId == "primary") _primaryPanel.value else _secondaryPanel.value
 }
+
+private fun generateId(): String = Random.nextLong().toString(16)
