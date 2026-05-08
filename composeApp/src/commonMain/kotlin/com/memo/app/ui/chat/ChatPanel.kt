@@ -23,6 +23,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
 import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
@@ -67,6 +68,7 @@ fun ChatPanel(
     onSendMessage: (String) -> Unit,
     onClearChat: () -> Unit,
     onToggleContext: () -> Unit,
+    onApplyToNote: (String) -> Unit,
     onUpdateSettings: (AiModel, String, String, String?, String) -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
@@ -269,7 +271,7 @@ fun ChatPanel(
                 ),
             ) {
                 items(messages, key = { it.id }) { msg ->
-                    ChatMessageBubble(msg)
+                    ChatMessageBubble(msg, onApplyToNote)
                 }
             }
 
@@ -378,37 +380,60 @@ fun ChatPanel(
     }
 }
 
+private val codeBlockRegex = Regex("```(?:\\w*\\n)?([\\s\\S]*?)```")
+
 @Composable
-private fun ChatMessageBubble(message: ChatMessage) {
+private fun ChatMessageBubble(message: ChatMessage, onApplyToNote: (String) -> Unit) {
     val isUser = message.role == ChatMessage.Role.USER
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        horizontalArrangement = if (isUser) Arrangement.End else Arrangement.Start,
-    ) {
-        Surface(
-            color = if (isUser) MaterialTheme.colorScheme.primaryContainer
-                    else MaterialTheme.colorScheme.surface,
-            shape = RoundedCornerShape(
-                topStart = if (isUser) 12.dp else 4.dp,
-                topEnd = if (isUser) 4.dp else 12.dp,
-                bottomStart = 12.dp,
-                bottomEnd = 12.dp,
-            ),
-            tonalElevation = if (isUser) 0.dp else 2.dp,
-            modifier = Modifier.widthIn(max = 260.dp),
+    val codeBlock = remember(message.content) {
+        if (isUser) null else codeBlockRegex.find(message.content)?.groupValues?.get(1)?.trim()
+    }
+
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = if (isUser) Arrangement.End else Arrangement.Start,
         ) {
-            SelectionContainer {
-                Text(
-                    text = message.content.ifEmpty { "..." },
-                    style = TextStyle(
-                        fontSize = 13.sp,
-                        lineHeight = 19.sp,
-                        fontFamily = FontFamily.Default,
-                        color = if (isUser) MaterialTheme.colorScheme.onPrimaryContainer
-                                else MaterialTheme.colorScheme.onSurface,
-                    ),
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+            Surface(
+                color = if (isUser) MaterialTheme.colorScheme.primaryContainer
+                        else MaterialTheme.colorScheme.surface,
+                shape = RoundedCornerShape(
+                    topStart = if (isUser) 12.dp else 4.dp,
+                    topEnd = if (isUser) 4.dp else 12.dp,
+                    bottomStart = 12.dp,
+                    bottomEnd = 12.dp,
+                ),
+                tonalElevation = if (isUser) 0.dp else 2.dp,
+                modifier = Modifier.widthIn(max = 260.dp),
+            ) {
+                SelectionContainer {
+                    Text(
+                        text = message.content.ifEmpty { "..." },
+                        style = TextStyle(
+                            fontSize = 13.sp,
+                            lineHeight = 19.sp,
+                            fontFamily = FontFamily.Default,
+                            color = if (isUser) MaterialTheme.colorScheme.onPrimaryContainer
+                                    else MaterialTheme.colorScheme.onSurface,
+                        ),
+                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                    )
+                }
+            }
+        }
+        if (codeBlock != null && codeBlock.isNotBlank()) {
+            androidx.compose.material3.OutlinedButton(
+                onClick = { onApplyToNote(codeBlock) },
+                modifier = Modifier.padding(top = 4.dp),
+                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Edit,
+                    contentDescription = null,
+                    modifier = Modifier.size(13.dp),
                 )
+                Spacer(modifier = Modifier.size(4.dp))
+                Text("노트에 적용", style = MaterialTheme.typography.labelSmall)
             }
         }
     }

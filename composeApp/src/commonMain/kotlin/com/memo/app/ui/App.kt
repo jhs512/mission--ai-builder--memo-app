@@ -239,6 +239,7 @@ fun App(
                         onSendMessage = { appState.sendChatMessage(it) },
                         onClearChat = { appState.clearChat() },
                         onToggleContext = { appState.toggleChatContext() },
+                        onApplyToNote = { appState.applyToNote(it) },
                         onUpdateSettings = { model, ollamaUrl, ollamaModel, claudeKey, claudeModel ->
                             appState.updateAiSettings(model, ollamaUrl, ollamaModel, claudeKey, claudeModel)
                         },

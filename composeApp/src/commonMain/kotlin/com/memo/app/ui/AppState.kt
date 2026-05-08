@@ -317,6 +317,16 @@ class AppState(
         }
     }
 
+    fun applyToNote(content: String) {
+        val panelId = _activePanelId.value
+        val tab = getPanel(panelId)?.activeTab ?: run {
+            _errorMessage.value = "적용할 노트가 열려 있지 않습니다."
+            return
+        }
+        setContent(content, panelId)
+        saveContent(panelId, content)
+    }
+
     fun clearChat() {
         _chatMessages.value = emptyList()
     }
@@ -347,7 +357,13 @@ class AppState(
         if (!_chatInjectContext.value) return null
         val content = if (_activePanelId.value == "primary") _primaryContent.value else _secondaryContent.value
         if (content.isBlank()) return null
-        return "당신은 사용자의 노트를 기반으로 질문에 답하는 AI 어시스턴트입니다.\n\n현재 노트 내용:\n\n$content"
+        return """당신은 사용자의 노트를 기반으로 질문에 답하는 AI 어시스턴트입니다.
+
+현재 노트 내용:
+
+$content
+
+문서를 수정하거나 새로 작성해야 할 때는 전체 내용을 마크다운 코드 블록(```)으로 감싸서 응답하세요. 사용자가 버튼을 눌러 노트에 바로 적용할 수 있습니다."""
     }
 
     private fun indexVault(rootPath: String) {

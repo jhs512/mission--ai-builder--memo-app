@@ -53,7 +53,7 @@ fun EditorPane(
         return
     }
 
-    var localContent by remember(filePath) { mutableStateOf(content) }
+    var localContent by remember(filePath, content) { mutableStateOf(content) }
 
     Column(modifier = modifier) {
         Row(
