@@ -37,10 +37,12 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.memo.app.data.AiChatService
 import com.memo.app.data.FileSystemManager
 import com.memo.app.data.SearchIndex
 import com.memo.app.data.SettingsRepository
 import com.memo.app.data.TerminalSession
+import com.memo.app.ui.chat.ChatPanel
 import com.memo.app.ui.editor.PanelCallbacks
 import com.memo.app.ui.editor.SplitEditor
 import com.memo.app.ui.model.SplitDirection
@@ -53,10 +55,13 @@ fun App(
     settingsRepository: SettingsRepository,
     searchIndex: SearchIndex,
     terminalSession: TerminalSession,
+    aiChatService: AiChatService,
     onPickDirectory: (() -> String?)? = null,
 ) {
     val scope = rememberCoroutineScope()
-    val appState = remember { AppState(scope, fileSystemManager, settingsRepository, searchIndex) }
+    val appState = remember {
+        AppState(scope, fileSystemManager, settingsRepository, searchIndex, aiChatService)
+    }
 
     val fileTree by appState.fileTree.collectAsState()
     val vaultPath by appState.vaultPath.collectAsState()
@@ -72,6 +77,10 @@ fun App(
     val activePanelId by appState.activePanelId.collectAsState()
     val terminalLines by terminalSession.lines.collectAsState()
     val terminalWorkingDir by terminalSession.workingDirectory.collectAsState()
+    val chatMessages by appState.chatMessages.collectAsState()
+    val isChatLoading by appState.isChatLoading.collectAsState()
+    val chatInjectContext by appState.chatInjectContext.collectAsState()
+    val appSettings by appState.appSettings.collectAsState()
 
     LaunchedEffect(vaultPath) {
         vaultPath?.let { terminalSession.setInitialDirectory(it) }
@@ -81,6 +90,7 @@ fun App(
     var primaryIsEditing by remember { mutableStateOf(false) }
     var secondaryIsEditing by remember { mutableStateOf(false) }
     var terminalVisible by remember { mutableStateOf(false) }
+    var chatPanelVisible by remember { mutableStateOf(false) }
     var showNewNoteDialog by remember { mutableStateOf(false) }
     var newNoteName by remember { mutableStateOf("") }
 
@@ -125,6 +135,9 @@ fun App(
                         }
                         event.isCtrlPressed && event.key == Key.Grave -> {
                             terminalVisible = !terminalVisible; true
+                        }
+                        event.isCtrlPressed && event.isShiftPressed && event.key == Key.A -> {
+                            chatPanelVisible = !chatPanelVisible; true
                         }
                         else -> false
                     }
@@ -196,6 +209,25 @@ fun App(
                                 .height(220.dp),
                         )
                     }
+                }
+                if (chatPanelVisible) {
+                    VerticalDivider()
+                    ChatPanel(
+                        messages = chatMessages,
+                        isLoading = isChatLoading,
+                        injectContext = chatInjectContext,
+                        appSettings = appSettings,
+                        onSendMessage = { appState.sendChatMessage(it) },
+                        onClearChat = { appState.clearChat() },
+                        onToggleContext = { appState.toggleChatContext() },
+                        onUpdateSettings = { model, ollamaUrl, ollamaModel, claudeKey, claudeModel ->
+                            appState.updateAiSettings(model, ollamaUrl, ollamaModel, claudeKey, claudeModel)
+                        },
+                        onClose = { chatPanelVisible = false },
+                        modifier = Modifier
+                            .width(320.dp)
+                            .fillMaxHeight(),
+                    )
                 }
             }
         }

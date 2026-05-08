@@ -1,10 +1,13 @@
 package com.memo.app.ui
 
+import com.memo.app.data.AiChatService
 import com.memo.app.data.FileSystemManager
 import com.memo.app.data.SearchIndex
 import com.memo.app.data.SettingsRepository
 import com.memo.app.data.TagManager
+import com.memo.app.domain.AiModel
 import com.memo.app.domain.AppSettings
+import com.memo.app.domain.ChatMessage
 import com.memo.app.domain.FileNode
 import com.memo.app.domain.FrontmatterParser
 import com.memo.app.domain.SearchResult
@@ -23,6 +26,7 @@ class AppState(
     private val fileSystemManager: FileSystemManager,
     private val settingsRepository: SettingsRepository,
     private val searchIndex: SearchIndex,
+    private val aiChatService: AiChatService,
 ) {
     private val _fileTree = MutableStateFlow<FileNode?>(null)
     val fileTree: StateFlow<FileNode?> = _fileTree.asStateFlow()
@@ -52,7 +56,6 @@ class AppState(
     private val _tagIndex = MutableStateFlow<Map<String, List<String>>>(emptyMap())
     val tagIndex: StateFlow<Map<String, List<String>>> = _tagIndex.asStateFlow()
 
-    // 검색
     private val _searchQuery = MutableStateFlow("")
     val searchQuery: StateFlow<String> = _searchQuery.asStateFlow()
 
@@ -62,9 +65,23 @@ class AppState(
     private val _isSearching = MutableStateFlow(false)
     val isSearching: StateFlow<Boolean> = _isSearching.asStateFlow()
 
+    // AI settings & chat state
+    private val _appSettings = MutableStateFlow(AppSettings())
+    val appSettings: StateFlow<AppSettings> = _appSettings.asStateFlow()
+
+    private val _chatMessages = MutableStateFlow<List<ChatMessage>>(emptyList())
+    val chatMessages: StateFlow<List<ChatMessage>> = _chatMessages.asStateFlow()
+
+    private val _isChatLoading = MutableStateFlow(false)
+    val isChatLoading: StateFlow<Boolean> = _isChatLoading.asStateFlow()
+
+    private val _chatInjectContext = MutableStateFlow(false)
+    val chatInjectContext: StateFlow<Boolean> = _chatInjectContext.asStateFlow()
+
     init {
         scope.launch {
             val settings = settingsRepository.getSettings()
+            _appSettings.value = settings
             settings.vaultPath?.let { setVaultPath(it) }
         }
     }
@@ -72,7 +89,9 @@ class AppState(
     fun setVaultPath(path: String) {
         scope.launch {
             _vaultPath.value = path
-            settingsRepository.saveSettings(AppSettings(vaultPath = path))
+            val updated = _appSettings.value.copy(vaultPath = path)
+            _appSettings.value = updated
+            settingsRepository.saveSettings(updated)
             refreshFileTree()
             indexVault(path)
         }
@@ -184,7 +203,6 @@ class AppState(
                         if (t.id == tab.id) t.copy(isDirty = false) else t
                     })
                 }
-                // 저장 시 검색 인덱스 업데이트
                 val title = tab.filePath.substringAfterLast("/").removeSuffix(".md")
                 val body = FrontmatterParser.stripFrontmatter(content)
                 val tags = FrontmatterParser.extractTags(content).joinToString(",")
@@ -235,6 +253,76 @@ class AppState(
         }
         setContent(content, toPanelId)
         _activePanelId.value = toPanelId
+    }
+
+    // AI Chat
+
+    fun sendChatMessage(text: String) {
+        if (text.isBlank() || _isChatLoading.value) return
+        val userMsg = ChatMessage(role = ChatMessage.Role.USER, content = text)
+        _chatMessages.value = _chatMessages.value + userMsg
+
+        scope.launch {
+            _isChatLoading.value = true
+            val assistantId = generateId()
+            _chatMessages.value = _chatMessages.value + ChatMessage(
+                id = assistantId,
+                role = ChatMessage.Role.ASSISTANT,
+                content = "",
+            )
+            try {
+                var accumulated = ""
+                aiChatService.sendMessage(
+                    messages = _chatMessages.value.dropLast(1),
+                    systemPrompt = buildSystemPrompt(),
+                    settings = _appSettings.value,
+                ).collect { chunk ->
+                    accumulated += chunk
+                    _chatMessages.value = _chatMessages.value.map { msg ->
+                        if (msg.id == assistantId) msg.copy(content = accumulated) else msg
+                    }
+                }
+            } catch (e: Exception) {
+                _chatMessages.value = _chatMessages.value.map { msg ->
+                    if (msg.id == assistantId) msg.copy(content = "오류: ${e.message ?: "알 수 없는 오류"}") else msg
+                }
+            } finally {
+                _isChatLoading.value = false
+            }
+        }
+    }
+
+    fun clearChat() {
+        _chatMessages.value = emptyList()
+    }
+
+    fun toggleChatContext() {
+        _chatInjectContext.value = !_chatInjectContext.value
+    }
+
+    fun updateAiSettings(
+        model: AiModel,
+        ollamaBaseUrl: String,
+        ollamaModel: String,
+        claudeApiKey: String?,
+        claudeModel: String,
+    ) {
+        val updated = _appSettings.value.copy(
+            aiModel = model,
+            ollamaBaseUrl = ollamaBaseUrl,
+            ollamaModel = ollamaModel,
+            claudeApiKey = claudeApiKey,
+            claudeModel = claudeModel,
+        )
+        _appSettings.value = updated
+        scope.launch { settingsRepository.saveSettings(updated) }
+    }
+
+    private fun buildSystemPrompt(): String? {
+        if (!_chatInjectContext.value) return null
+        val content = if (_activePanelId.value == "primary") _primaryContent.value else _secondaryContent.value
+        if (content.isBlank()) return null
+        return "당신은 사용자의 노트를 기반으로 질문에 답하는 AI 어시스턴트입니다.\n\n현재 노트 내용:\n\n$content"
     }
 
     private fun indexVault(rootPath: String) {
