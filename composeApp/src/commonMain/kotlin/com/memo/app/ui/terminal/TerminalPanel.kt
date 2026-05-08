@@ -74,7 +74,7 @@ fun TerminalPanel(
                 style = MaterialTheme.typography.labelSmall,
                 color = Color(0xFF858585),
                 fontFamily = FontFamily.Monospace,
-                modifier = Modifier.weight(0f).padding(end = 12.dp),
+                modifier = Modifier.padding(end = 12.dp),
             )
             Text(
                 text = workingDirectory,
