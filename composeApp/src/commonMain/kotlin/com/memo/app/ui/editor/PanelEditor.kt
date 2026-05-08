@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import com.memo.app.ui.model.EditorMode
 import com.memo.app.ui.model.Panel
 import com.memo.app.ui.model.SplitDirection
 
@@ -12,7 +13,7 @@ import com.memo.app.ui.model.SplitDirection
 fun PanelEditor(
     panel: Panel,
     content: String,
-    isEditing: Boolean,
+    mode: EditorMode,
     onToggleEdit: () -> Unit,
     onTabSelect: (tabId: String) -> Unit,
     onTabClose: (tabId: String) -> Unit,
@@ -37,7 +38,7 @@ fun PanelEditor(
         EditorPane(
             filePath = panel.activeTab?.filePath,
             content = content,
-            isEditing = isEditing,
+            mode = mode,
             onToggleEdit = onToggleEdit,
             onContentChange = onContentChange,
             onSave = onSave,

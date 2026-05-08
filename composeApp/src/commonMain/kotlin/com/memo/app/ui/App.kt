@@ -45,6 +45,7 @@ import com.memo.app.data.TerminalSession
 import com.memo.app.ui.chat.ChatPanel
 import com.memo.app.ui.editor.PanelCallbacks
 import com.memo.app.ui.editor.SplitEditor
+import com.memo.app.ui.model.EditorMode
 import com.memo.app.ui.model.SplitDirection
 import com.memo.app.ui.sidebar.SidebarPanel
 import com.memo.app.ui.terminal.TerminalPanel
@@ -87,8 +88,8 @@ fun App(
     }
 
     var sidebarTab by remember { mutableIntStateOf(0) }
-    var primaryIsEditing by remember { mutableStateOf(false) }
-    var secondaryIsEditing by remember { mutableStateOf(false) }
+    var primaryMode by remember { mutableStateOf(EditorMode.PREVIEW) }
+    var secondaryMode by remember { mutableStateOf(EditorMode.PREVIEW) }
     var terminalVisible by remember { mutableStateOf(false) }
     var chatPanelVisible by remember { mutableStateOf(false) }
     var showNewNoteDialog by remember { mutableStateOf(false) }
@@ -123,8 +124,8 @@ fun App(
                             appState.splitPanel(SplitDirection.VERTICAL); true
                         }
                         event.isCtrlPressed && !event.isShiftPressed && event.key == Key.E -> {
-                            if (activePanelId == "primary") primaryIsEditing = !primaryIsEditing
-                            else secondaryIsEditing = !secondaryIsEditing
+                            if (activePanelId == "primary") primaryMode = primaryMode.next()
+                            else secondaryMode = secondaryMode.next()
                             true
                         }
                         event.isCtrlPressed && !event.isShiftPressed && event.key == Key.N -> {
@@ -179,8 +180,8 @@ fun App(
                             onTabReorder = { from, to -> appState.reorderTabs("primary", from, to) },
                             onContentChange = { appState.markDirty("primary") },
                             onSave = { appState.saveContent("primary", it) },
-                            isEditing = primaryIsEditing,
-                            onToggleEdit = { primaryIsEditing = !primaryIsEditing },
+                            mode = primaryMode,
+                            onToggleEdit = { primaryMode = primaryMode.next() },
                         ),
                         onSecondary = PanelCallbacks(
                             onTabSelect = { appState.selectTab(it, "secondary") },
@@ -188,8 +189,8 @@ fun App(
                             onTabReorder = { from, to -> appState.reorderTabs("secondary", from, to) },
                             onContentChange = { appState.markDirty("secondary") },
                             onSave = { appState.saveContent("secondary", it) },
-                            isEditing = secondaryIsEditing,
-                            onToggleEdit = { secondaryIsEditing = !secondaryIsEditing },
+                            mode = secondaryMode,
+                            onToggleEdit = { secondaryMode = secondaryMode.next() },
                         ),
                         onSplit = { appState.splitPanel(it) },
                         onCloseSplit = { appState.closeSplit() },

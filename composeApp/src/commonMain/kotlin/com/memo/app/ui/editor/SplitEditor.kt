@@ -7,6 +7,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import com.memo.app.ui.model.EditorMode
 import com.memo.app.ui.model.Panel
 import com.memo.app.ui.model.SplitDirection
 
@@ -27,7 +28,7 @@ fun SplitEditor(
         PanelEditor(
             panel = primaryPanel,
             content = primaryContent,
-            isEditing = onPrimary.isEditing,
+            mode = onPrimary.mode,
             onToggleEdit = onPrimary.onToggleEdit,
             onTabSelect = onPrimary.onTabSelect,
             onTabClose = onPrimary.onTabClose,
@@ -45,7 +46,7 @@ fun SplitEditor(
             PanelEditor(
                 panel = primaryPanel,
                 content = primaryContent,
-                isEditing = onPrimary.isEditing,
+                mode = onPrimary.mode,
                 onToggleEdit = onPrimary.onToggleEdit,
                 onTabSelect = onPrimary.onTabSelect,
                 onTabClose = onPrimary.onTabClose,
@@ -60,7 +61,7 @@ fun SplitEditor(
             PanelEditor(
                 panel = secondaryPanel,
                 content = secondaryContent,
-                isEditing = onSecondary.isEditing,
+                mode = onSecondary.mode,
                 onToggleEdit = onSecondary.onToggleEdit,
                 onTabSelect = onSecondary.onTabSelect,
                 onTabClose = onSecondary.onTabClose,
@@ -76,7 +77,7 @@ fun SplitEditor(
             PanelEditor(
                 panel = primaryPanel,
                 content = primaryContent,
-                isEditing = onPrimary.isEditing,
+                mode = onPrimary.mode,
                 onToggleEdit = onPrimary.onToggleEdit,
                 onTabSelect = onPrimary.onTabSelect,
                 onTabClose = onPrimary.onTabClose,
@@ -91,7 +92,7 @@ fun SplitEditor(
             PanelEditor(
                 panel = secondaryPanel,
                 content = secondaryContent,
-                isEditing = onSecondary.isEditing,
+                mode = onSecondary.mode,
                 onToggleEdit = onSecondary.onToggleEdit,
                 onTabSelect = onSecondary.onTabSelect,
                 onTabClose = onSecondary.onTabClose,
@@ -112,6 +113,6 @@ data class PanelCallbacks(
     val onTabReorder: (Int, Int) -> Unit,
     val onContentChange: (String) -> Unit,
     val onSave: (String) -> Unit,
-    val isEditing: Boolean = false,
+    val mode: EditorMode = EditorMode.PREVIEW,
     val onToggleEdit: () -> Unit = {},
 )
