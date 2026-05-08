@@ -32,7 +32,6 @@ class DesktopTerminalSession : TerminalSession {
     }
 
     override fun sendCommand(command: String) {
-        // Tab 자동완성 후보 목록 출력 (UI에서 "\t" 접두어로 전달)
         if (command.startsWith("\t")) {
             appendLine(command.removePrefix("\t"))
             return

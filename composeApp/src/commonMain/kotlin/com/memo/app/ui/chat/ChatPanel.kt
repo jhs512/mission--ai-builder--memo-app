@@ -7,6 +7,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -27,6 +28,7 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -179,7 +181,7 @@ fun ChatPanel(
                                     )
                                 }
                             } else {
-                                androidx.compose.material3.OutlinedButton(
+                                OutlinedButton(
                                     onClick = { editedModel = model },
                                     modifier = Modifier.weight(1f),
                                 ) {
@@ -422,10 +424,10 @@ private fun ChatMessageBubble(message: ChatMessage, onApplyToNote: (String) -> U
             }
         }
         if (codeBlock != null && codeBlock.isNotBlank()) {
-            androidx.compose.material3.OutlinedButton(
+            OutlinedButton(
                 onClick = { onApplyToNote(codeBlock) },
                 modifier = Modifier.padding(top = 4.dp),
-                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 10.dp, vertical = 4.dp),
+                contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
             ) {
                 Icon(
                     imageVector = Icons.Default.Edit,

@@ -45,6 +45,9 @@ import androidx.compose.ui.unit.sp
 private val terminalBg = Color(0xFF1E1E1E)
 private val terminalFg = Color(0xFFD4D4D4)
 private val terminalGreen = Color(0xFF4EC9B0)
+private val terminalHeader = Color(0xFF2D2D2D)
+private val terminalMuted = Color(0xFF858585)
+private val terminalBorder = Color(0xFF3E3E3E)
 
 @Composable
 fun TerminalPanel(
@@ -74,21 +77,21 @@ fun TerminalPanel(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(Color(0xFF2D2D2D))
+                .background(terminalHeader)
                 .padding(horizontal = 12.dp, vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
                 text = "TERMINAL",
                 style = MaterialTheme.typography.labelSmall,
-                color = Color(0xFF858585),
+                color = terminalMuted,
                 fontFamily = FontFamily.Monospace,
                 modifier = Modifier.padding(end = 12.dp),
             )
             Text(
                 text = workingDirectory,
                 style = MaterialTheme.typography.labelSmall,
-                color = Color(0xFF858585),
+                color = terminalMuted,
                 fontFamily = FontFamily.Monospace,
                 modifier = Modifier.weight(1f),
             )
@@ -96,12 +99,12 @@ fun TerminalPanel(
                 Icon(
                     imageVector = Icons.Default.Close,
                     contentDescription = "닫기",
-                    tint = Color(0xFF858585),
+                    tint = terminalMuted,
                     modifier = Modifier.size(14.dp),
                 )
             }
         }
-        HorizontalDivider(color = Color(0xFF3E3E3E))
+        HorizontalDivider(color = terminalBorder)
 
         // Output
         LazyColumn(
@@ -124,7 +127,7 @@ fun TerminalPanel(
             }
         }
 
-        HorizontalDivider(color = Color(0xFF3E3E3E))
+        HorizontalDivider(color = terminalBorder)
 
         // Input
         Row(

@@ -87,7 +87,7 @@ fun App(
     }
 
     val activeNoteName = remember(primaryPanel, secondaryPanel, activePanelId) {
-        val panel = if (activePanelId == "primary") primaryPanel else secondaryPanel
+        val panel = if (activePanelId == PANEL_PRIMARY) primaryPanel else secondaryPanel
         panel?.activeTab?.filePath?.substringAfterLast("/")?.removeSuffix(".md")
     }
 
@@ -129,7 +129,7 @@ fun App(
                             appState.splitPanel(SplitDirection.VERTICAL); true
                         }
                         event.isCtrlPressed && !event.isShiftPressed && event.key == Key.E -> {
-                            if (activePanelId == "primary") primaryMode = primaryMode.next()
+                            if (activePanelId == PANEL_PRIMARY) primaryMode = primaryMode.next()
                             else secondaryMode = secondaryMode.next()
                             true
                         }
@@ -191,20 +191,20 @@ fun App(
                         primaryContent = primaryContent,
                         secondaryContent = secondaryContent,
                         onPrimary = PanelCallbacks(
-                            onTabSelect = { appState.selectTab(it, "primary") },
-                            onTabClose = { appState.closeTab(it, "primary") },
-                            onTabReorder = { from, to -> appState.reorderTabs("primary", from, to) },
-                            onContentChange = { appState.markDirty("primary") },
-                            onSave = { appState.saveContent("primary", it) },
+                            onTabSelect = { appState.selectTab(it, PANEL_PRIMARY) },
+                            onTabClose = { appState.closeTab(it, PANEL_PRIMARY) },
+                            onTabReorder = { from, to -> appState.reorderTabs(PANEL_PRIMARY, from, to) },
+                            onContentChange = { appState.markDirty(PANEL_PRIMARY) },
+                            onSave = { appState.saveContent(PANEL_PRIMARY, it) },
                             mode = primaryMode,
                             onToggleEdit = { primaryMode = primaryMode.next() },
                         ),
                         onSecondary = PanelCallbacks(
-                            onTabSelect = { appState.selectTab(it, "secondary") },
-                            onTabClose = { appState.closeTab(it, "secondary") },
-                            onTabReorder = { from, to -> appState.reorderTabs("secondary", from, to) },
-                            onContentChange = { appState.markDirty("secondary") },
-                            onSave = { appState.saveContent("secondary", it) },
+                            onTabSelect = { appState.selectTab(it, PANEL_SECONDARY) },
+                            onTabClose = { appState.closeTab(it, PANEL_SECONDARY) },
+                            onTabReorder = { from, to -> appState.reorderTabs(PANEL_SECONDARY, from, to) },
+                            onContentChange = { appState.markDirty(PANEL_SECONDARY) },
+                            onSave = { appState.saveContent(PANEL_SECONDARY, it) },
                             mode = secondaryMode,
                             onToggleEdit = { secondaryMode = secondaryMode.next() },
                         ),

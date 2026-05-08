@@ -99,6 +99,15 @@ fun EditorPane(
             }
         }
         HorizontalDivider()
+        val editorTextStyle = TextStyle(
+            fontFamily = FontFamily.Monospace,
+            fontSize = 14.sp,
+            lineHeight = 22.sp,
+            color = MaterialTheme.colorScheme.onSurface,
+        )
+        val editorModifier = Modifier
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 32.dp, vertical = 24.dp)
         when (mode) {
             EditorMode.PREVIEW -> MarkdownPreview(
                 content = localContent,
@@ -110,16 +119,8 @@ fun EditorPane(
                     localContent = it
                     onContentChange(it)
                 },
-                modifier = Modifier
-                    .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 32.dp, vertical = 24.dp),
-                textStyle = TextStyle(
-                    fontFamily = FontFamily.Monospace,
-                    fontSize = 14.sp,
-                    lineHeight = 22.sp,
-                    color = MaterialTheme.colorScheme.onSurface,
-                ),
+                modifier = Modifier.fillMaxSize().then(editorModifier),
+                textStyle = editorTextStyle,
             )
             EditorMode.SPLIT -> Row(modifier = Modifier.fillMaxSize()) {
                 BasicTextField(
@@ -128,17 +129,8 @@ fun EditorPane(
                         localContent = it
                         onContentChange(it)
                     },
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxSize()
-                        .verticalScroll(rememberScrollState())
-                        .padding(horizontal = 32.dp, vertical = 24.dp),
-                    textStyle = TextStyle(
-                        fontFamily = FontFamily.Monospace,
-                        fontSize = 14.sp,
-                        lineHeight = 22.sp,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    ),
+                    modifier = Modifier.weight(1f).fillMaxSize().then(editorModifier),
+                    textStyle = editorTextStyle,
                 )
                 VerticalDivider()
                 MarkdownPreview(

@@ -34,7 +34,7 @@ class AppState(
     private val _vaultPath = MutableStateFlow<String?>(null)
     val vaultPath: StateFlow<String?> = _vaultPath.asStateFlow()
 
-    private val _primaryPanel = MutableStateFlow(Panel(id = "primary"))
+    private val _primaryPanel = MutableStateFlow(Panel(id = PANEL_PRIMARY))
     val primaryPanel: StateFlow<Panel> = _primaryPanel.asStateFlow()
 
     private val _secondaryPanel = MutableStateFlow<Panel?>(null)
@@ -43,7 +43,7 @@ class AppState(
     private val _splitDirection = MutableStateFlow(SplitDirection.HORIZONTAL)
     val splitDirection: StateFlow<SplitDirection> = _splitDirection.asStateFlow()
 
-    private val _activePanelId = MutableStateFlow("primary")
+    private val _activePanelId = MutableStateFlow(PANEL_PRIMARY)
     val activePanelId: StateFlow<String> = _activePanelId.asStateFlow()
 
     private val _primaryContent = MutableStateFlow("")
@@ -130,7 +130,7 @@ class AppState(
     fun deleteFile(path: String) {
         scope.launch {
             try {
-                listOf("primary", "secondary").forEach { panelId ->
+                listOf(PANEL_PRIMARY, PANEL_SECONDARY).forEach { panelId ->
                     val tab = getPanel(panelId)?.tabs?.find { it.filePath == path }
                     if (tab != null) closeTab(tab.id, panelId)
                 }
@@ -249,13 +249,13 @@ class AppState(
     fun splitPanel(direction: SplitDirection) {
         if (_secondaryPanel.value != null) return
         _splitDirection.value = direction
-        _secondaryPanel.value = Panel(id = "secondary")
+        _secondaryPanel.value = Panel(id = PANEL_SECONDARY)
     }
 
     fun closeSplit() {
         _secondaryPanel.value = null
         _secondaryContent.value = ""
-        if (_activePanelId.value == "secondary") _activePanelId.value = "primary"
+        if (_activePanelId.value == PANEL_SECONDARY) _activePanelId.value = PANEL_PRIMARY
     }
 
     fun reorderTabs(panelId: String, fromIndex: Int, toIndex: Int) {
@@ -355,7 +355,7 @@ class AppState(
 
     private fun buildSystemPrompt(): String? {
         if (!_chatInjectContext.value) return null
-        val content = if (_activePanelId.value == "primary") _primaryContent.value else _secondaryContent.value
+        val content = if (_activePanelId.value == PANEL_PRIMARY) _primaryContent.value else _secondaryContent.value
         if (content.isBlank()) return null
         return """당신은 사용자의 노트를 기반으로 질문에 답하는 AI 어시스턴트입니다.
 
@@ -396,20 +396,23 @@ $content
     }
 
     private fun setContent(content: String, panelId: String) {
-        if (panelId == "primary") _primaryContent.value = content
+        if (panelId == PANEL_PRIMARY) _primaryContent.value = content
         else _secondaryContent.value = content
     }
 
     private fun getContent(panelId: String): String =
-        if (panelId == "primary") _primaryContent.value else _secondaryContent.value
+        if (panelId == PANEL_PRIMARY) _primaryContent.value else _secondaryContent.value
 
     private fun updatePanel(panelId: String, update: (Panel) -> Panel) {
-        if (panelId == "primary") _primaryPanel.value = update(_primaryPanel.value)
+        if (panelId == PANEL_PRIMARY) _primaryPanel.value = update(_primaryPanel.value)
         else _secondaryPanel.value = _secondaryPanel.value?.let { update(it) }
     }
 
     private fun getPanel(panelId: String): Panel? =
-        if (panelId == "primary") _primaryPanel.value else _secondaryPanel.value
+        if (panelId == PANEL_PRIMARY) _primaryPanel.value else _secondaryPanel.value
 }
 
 private fun generateId(): String = Random.nextLong().toString(16)
+
+internal const val PANEL_PRIMARY = "primary"
+internal const val PANEL_SECONDARY = "secondary"
