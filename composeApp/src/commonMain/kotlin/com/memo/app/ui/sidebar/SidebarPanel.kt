@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -35,7 +36,9 @@ fun SidebarPanel(
     selectedTab: Int,
     onTabChange: (Int) -> Unit,
     onSelectVault: () -> Unit,
+    onNewFile: () -> Unit,
     onFileClick: (String) -> Unit,
+    onDeleteFile: (String) -> Unit,
     onSearch: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -48,7 +51,7 @@ fun SidebarPanel(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 12.dp, vertical = 6.dp),
+                    .padding(horizontal = 8.dp, vertical = 6.dp),
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -60,6 +63,17 @@ fun SidebarPanel(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f),
                 )
+                IconButton(
+                    onClick = onNewFile,
+                    modifier = Modifier.size(28.dp),
+                    enabled = fileTree != null,
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Add,
+                        contentDescription = "새 파일",
+                        modifier = Modifier.size(16.dp),
+                    )
+                }
                 IconButton(onClick = onSelectVault, modifier = Modifier.size(28.dp)) {
                     Icon(
                         imageVector = Icons.Default.FolderOpen,
@@ -111,6 +125,7 @@ fun SidebarPanel(
                     FileTreePanel(
                         nodes = fileTree.children,
                         onFileClick = onFileClick,
+                        onDeleteFile = onDeleteFile,
                         modifier = Modifier.fillMaxSize(),
                     )
                 }

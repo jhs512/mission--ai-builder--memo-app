@@ -94,6 +94,7 @@ fun App(
     var chatPanelVisible by remember { mutableStateOf(false) }
     var showNewNoteDialog by remember { mutableStateOf(false) }
     var newNoteName by remember { mutableStateOf("") }
+    var deleteConfirmPath by remember { mutableStateOf<String?>(null) }
 
     val focusRequester = remember { FocusRequester() }
 
@@ -156,7 +157,9 @@ fun App(
                     onSelectVault = {
                         onPickDirectory?.invoke()?.let { appState.setVaultPath(it) }
                     },
+                    onNewFile = { newNoteName = ""; showNewNoteDialog = true },
                     onFileClick = { path -> appState.openFile(path) },
+                    onDeleteFile = { path -> deleteConfirmPath = path },
                     onSearch = { appState.search(it) },
                     modifier = Modifier
                         .width(260.dp)
@@ -232,6 +235,25 @@ fun App(
                 }
             }
         }
+    }
+
+    deleteConfirmPath?.let { path ->
+        AlertDialog(
+            onDismissRequest = { deleteConfirmPath = null },
+            title = { Text("파일 삭제") },
+            text = { Text("'${path.substringAfterLast("/")}' 을(를) 삭제하시겠습니까?") },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        appState.deleteFile(path)
+                        deleteConfirmPath = null
+                    },
+                ) { Text("삭제", color = MaterialTheme.colorScheme.error) }
+            },
+            dismissButton = {
+                TextButton(onClick = { deleteConfirmPath = null }) { Text("취소") }
+            },
+        )
     }
 
     if (showNewNoteDialog) {

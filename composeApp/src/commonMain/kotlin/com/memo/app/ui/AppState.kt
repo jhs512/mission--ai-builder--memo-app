@@ -122,6 +122,19 @@ class AppState(
         selectTab(panel.tabs[nextIndex].id, panelId)
     }
 
+    fun deleteFile(path: String) {
+        scope.launch {
+            try {
+                listOf("primary", "secondary").forEach { panelId ->
+                    val tab = getPanel(panelId)?.tabs?.find { it.filePath == path }
+                    if (tab != null) closeTab(tab.id, panelId)
+                }
+                fileSystemManager.deleteFile(path)
+                refreshFileTree()
+            } catch (_: Exception) {}
+        }
+    }
+
     fun createNote(name: String) {
         val vaultPath = _vaultPath.value ?: return
         scope.launch {

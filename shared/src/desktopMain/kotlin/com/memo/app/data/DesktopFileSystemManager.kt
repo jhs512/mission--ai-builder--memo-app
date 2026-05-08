@@ -50,6 +50,10 @@ class DesktopFileSystemManager : FileSystemManager {
         fs.write(p) { writeUtf8(content) }
     }
 
+    override fun deleteFile(path: String) {
+        fs.delete(path.toPath())
+    }
+
     override fun listMarkdownFiles(rootPath: String): List<String> {
         val result = mutableListOf<String>()
         collectMarkdownFiles(rootPath.toPath(), result)

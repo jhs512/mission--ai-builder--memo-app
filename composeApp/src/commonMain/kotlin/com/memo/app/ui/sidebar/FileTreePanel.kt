@@ -1,6 +1,9 @@
 package com.memo.app.ui.sidebar
 
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.hoverable
+import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.interaction.collectIsHoveredAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -12,10 +15,12 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ChevronRight
+import androidx.compose.material.icons.filled.Close
 import androidx.compose.material.icons.filled.Description
 import androidx.compose.material.icons.filled.ExpandMore
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -25,6 +30,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.unit.dp
 import com.memo.app.domain.FileNode
 
@@ -32,6 +38,7 @@ import com.memo.app.domain.FileNode
 fun FileTreePanel(
     nodes: List<FileNode>,
     onFileClick: (String) -> Unit,
+    onDeleteFile: ((String) -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     Column(
@@ -40,7 +47,12 @@ fun FileTreePanel(
             .padding(vertical = 4.dp),
     ) {
         nodes.forEach { node ->
-            FileTreeNodeItem(node = node, depth = 0, onFileClick = onFileClick)
+            FileTreeNodeItem(
+                node = node,
+                depth = 0,
+                onFileClick = onFileClick,
+                onDeleteFile = onDeleteFile,
+            )
         }
     }
 }
@@ -50,12 +62,16 @@ private fun FileTreeNodeItem(
     node: FileNode,
     depth: Int,
     onFileClick: (String) -> Unit,
+    onDeleteFile: ((String) -> Unit)?,
 ) {
     var expanded by remember { mutableStateOf(true) }
+    val interactionSource = remember { MutableInteractionSource() }
+    val isHovered by interactionSource.collectIsHoveredAsState()
 
     Row(
         modifier = Modifier
             .fillMaxWidth()
+            .hoverable(interactionSource)
             .clickable {
                 if (node.isDirectory) expanded = !expanded
                 else onFileClick(node.path)
@@ -64,7 +80,7 @@ private fun FileTreeNodeItem(
                 start = (depth * 12 + 8).dp,
                 top = 3.dp,
                 bottom = 3.dp,
-                end = 8.dp,
+                end = 4.dp,
             ),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(4.dp),
@@ -93,12 +109,34 @@ private fun FileTreeNodeItem(
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             maxLines = 1,
+            modifier = Modifier.weight(1f),
         )
+        if (!node.isDirectory && onDeleteFile != null) {
+            IconButton(
+                onClick = { onDeleteFile(node.path) },
+                modifier = Modifier
+                    .size(20.dp)
+                    .alpha(if (isHovered) 1f else 0f),
+                enabled = isHovered,
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Close,
+                    contentDescription = "삭제",
+                    modifier = Modifier.size(12.dp),
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
     }
 
     if (node.isDirectory && expanded) {
         node.children.forEach { child ->
-            FileTreeNodeItem(node = child, depth = depth + 1, onFileClick = onFileClick)
+            FileTreeNodeItem(
+                node = child,
+                depth = depth + 1,
+                onFileClick = onFileClick,
+                onDeleteFile = onDeleteFile,
+            )
         }
     }
 }
