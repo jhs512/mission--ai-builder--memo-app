@@ -4,12 +4,13 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -33,10 +34,7 @@ import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
-import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.memo.app.data.AiChatService
 import com.memo.app.data.FileSystemManager
 import com.memo.app.data.SearchIndex
@@ -282,25 +280,13 @@ fun App(
             onDismissRequest = { showNewNoteDialog = false },
             title = { Text("새 노트") },
             text = {
-                BasicTextField(
+                OutlinedTextField(
                     value = newNoteName,
                     onValueChange = { newNoteName = it },
                     singleLine = true,
-                    textStyle = TextStyle(
-                        fontSize = 14.sp,
-                        fontFamily = FontFamily.Default,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    ),
-                    decorationBox = { inner ->
-                        if (newNoteName.isEmpty()) {
-                            Text(
-                                text = "파일 이름 (예: my-note)",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
-                            )
-                        }
-                        inner()
-                    },
+                    placeholder = { Text("파일 이름 (예: my-note)") },
+                    label = { Text("파일 이름") },
+                    modifier = Modifier.fillMaxWidth(),
                 )
             },
             confirmButton = {
