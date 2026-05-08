@@ -3,6 +3,7 @@ package com.memo.app
 import androidx.compose.ui.window.Window
 import androidx.compose.ui.window.application
 import com.memo.app.data.DesktopAiChatService
+import com.memo.app.data.DesktopChatRepository
 import com.memo.app.data.DesktopFileSystemManager
 import com.memo.app.data.DesktopSearchIndex
 import com.memo.app.data.DesktopSettingsRepository
@@ -16,6 +17,7 @@ fun main() {
     val searchIndex = DesktopSearchIndex()
     val terminalSession = DesktopTerminalSession()
     val aiChatService = DesktopAiChatService()
+    val chatRepository = DesktopChatRepository()
     application {
         Window(
             onCloseRequest = ::exitApplication,
@@ -27,6 +29,7 @@ fun main() {
                 searchIndex = searchIndex,
                 terminalSession = terminalSession,
                 aiChatService = aiChatService,
+                chatRepository = chatRepository,
                 onPickDirectory = { pickDirectory() },
             )
         }

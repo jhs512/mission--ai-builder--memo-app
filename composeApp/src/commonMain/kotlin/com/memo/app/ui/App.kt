@@ -36,6 +36,7 @@ import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
 import androidx.compose.ui.unit.dp
 import com.memo.app.data.AiChatService
+import com.memo.app.data.ChatRepository
 import com.memo.app.data.FileSystemManager
 import com.memo.app.data.SearchIndex
 import com.memo.app.data.SettingsRepository
@@ -55,11 +56,12 @@ fun App(
     searchIndex: SearchIndex,
     terminalSession: TerminalSession,
     aiChatService: AiChatService,
+    chatRepository: ChatRepository,
     onPickDirectory: (() -> String?)? = null,
 ) {
     val scope = rememberCoroutineScope()
     val appState = remember {
-        AppState(scope, fileSystemManager, settingsRepository, searchIndex, aiChatService)
+        AppState(scope, fileSystemManager, settingsRepository, searchIndex, aiChatService, chatRepository)
     }
 
     val fileTree by appState.fileTree.collectAsState()

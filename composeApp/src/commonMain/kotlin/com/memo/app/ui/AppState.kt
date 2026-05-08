@@ -1,6 +1,7 @@
 package com.memo.app.ui
 
 import com.memo.app.data.AiChatService
+import com.memo.app.data.ChatRepository
 import com.memo.app.data.FileSystemManager
 import com.memo.app.data.SearchIndex
 import com.memo.app.data.SettingsRepository
@@ -27,6 +28,7 @@ class AppState(
     private val settingsRepository: SettingsRepository,
     private val searchIndex: SearchIndex,
     private val aiChatService: AiChatService,
+    private val chatRepository: ChatRepository,
 ) {
     private val _fileTree = MutableStateFlow<FileNode?>(null)
     val fileTree: StateFlow<FileNode?> = _fileTree.asStateFlow()
@@ -88,6 +90,7 @@ class AppState(
             val settings = settingsRepository.getSettings()
             _appSettings.value = settings
             settings.vaultPath?.let { setVaultPath(it) }
+            _chatMessages.value = chatRepository.loadMessages()
         }
     }
 
@@ -316,6 +319,7 @@ class AppState(
                 }
             } finally {
                 _isChatLoading.value = false
+                chatRepository.saveMessages(_chatMessages.value)
             }
         }
     }
@@ -332,6 +336,7 @@ class AppState(
 
     fun clearChat() {
         _chatMessages.value = emptyList()
+        scope.launch { chatRepository.clearMessages() }
     }
 
     fun toggleChatContext() {

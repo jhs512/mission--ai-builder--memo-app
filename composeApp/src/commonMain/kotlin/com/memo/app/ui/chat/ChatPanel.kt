@@ -396,30 +396,45 @@ private fun ChatMessageBubble(message: ChatMessage, onApplyToNote: (String) -> U
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = if (isUser) Arrangement.End else Arrangement.Start,
         ) {
-            Surface(
-                color = if (isUser) MaterialTheme.colorScheme.primaryContainer
-                        else MaterialTheme.colorScheme.surface,
-                shape = RoundedCornerShape(
-                    topStart = if (isUser) 12.dp else 4.dp,
-                    topEnd = if (isUser) 4.dp else 12.dp,
-                    bottomStart = 12.dp,
-                    bottomEnd = 12.dp,
-                ),
-                tonalElevation = if (isUser) 0.dp else 2.dp,
-                modifier = Modifier.widthIn(max = 260.dp),
-            ) {
-                SelectionContainer {
-                    Text(
-                        text = message.content.ifEmpty { "..." },
-                        style = TextStyle(
-                            fontSize = 13.sp,
-                            lineHeight = 19.sp,
-                            fontFamily = FontFamily.Default,
-                            color = if (isUser) MaterialTheme.colorScheme.onPrimaryContainer
-                                    else MaterialTheme.colorScheme.onSurface,
-                        ),
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
-                    )
+            if (isUser) {
+                Surface(
+                    color = MaterialTheme.colorScheme.primaryContainer,
+                    shape = RoundedCornerShape(topStart = 12.dp, topEnd = 4.dp, bottomStart = 12.dp, bottomEnd = 12.dp),
+                    modifier = Modifier.widthIn(max = 260.dp),
+                ) {
+                    SelectionContainer {
+                        Text(
+                            text = message.content,
+                            style = TextStyle(
+                                fontSize = 13.sp,
+                                lineHeight = 19.sp,
+                                color = MaterialTheme.colorScheme.onPrimaryContainer,
+                            ),
+                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                        )
+                    }
+                }
+            } else {
+                Surface(
+                    color = MaterialTheme.colorScheme.surface,
+                    shape = RoundedCornerShape(topStart = 4.dp, topEnd = 12.dp, bottomStart = 12.dp, bottomEnd = 12.dp),
+                    tonalElevation = 2.dp,
+                    modifier = Modifier.fillMaxWidth(0.95f),
+                ) {
+                    SelectionContainer {
+                        if (message.content.isEmpty()) {
+                            Text(
+                                text = "...",
+                                style = TextStyle(fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurface),
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                            )
+                        } else {
+                            com.mikepenz.markdown.m3.Markdown(
+                                content = message.content,
+                                modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp),
+                            )
+                        }
+                    }
                 }
             }
         }
