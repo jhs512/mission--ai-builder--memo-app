@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Edit
@@ -53,7 +54,12 @@ fun EditorPane(
         return
     }
 
-    var localContent by remember(filePath, content) { mutableStateOf(content) }
+    var localContent by remember(filePath) { mutableStateOf(content) }
+
+    // 외부에서 content가 변경된 경우(AI 적용 등)에만 localContent를 갱신
+    LaunchedEffect(content) {
+        if (content != localContent) localContent = content
+    }
 
     Column(modifier = modifier) {
         Row(

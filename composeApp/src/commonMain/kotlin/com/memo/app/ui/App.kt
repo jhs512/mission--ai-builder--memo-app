@@ -194,7 +194,7 @@ fun App(
                             onTabSelect = { appState.selectTab(it, PANEL_PRIMARY) },
                             onTabClose = { appState.closeTab(it, PANEL_PRIMARY) },
                             onTabReorder = { from, to -> appState.reorderTabs(PANEL_PRIMARY, from, to) },
-                            onContentChange = { appState.markDirty(PANEL_PRIMARY) },
+                            onContentChange = { appState.markDirty(PANEL_PRIMARY, it) },
                             onSave = { appState.saveContent(PANEL_PRIMARY, it) },
                             mode = primaryMode,
                             onToggleEdit = { primaryMode = primaryMode.next() },
@@ -203,7 +203,7 @@ fun App(
                             onTabSelect = { appState.selectTab(it, PANEL_SECONDARY) },
                             onTabClose = { appState.closeTab(it, PANEL_SECONDARY) },
                             onTabReorder = { from, to -> appState.reorderTabs(PANEL_SECONDARY, from, to) },
-                            onContentChange = { appState.markDirty(PANEL_SECONDARY) },
+                            onContentChange = { appState.markDirty(PANEL_SECONDARY, it) },
                             onSave = { appState.saveContent(PANEL_SECONDARY, it) },
                             mode = secondaryMode,
                             onToggleEdit = { secondaryMode = secondaryMode.next() },
@@ -221,6 +221,7 @@ fun App(
                             workingDirectory = terminalWorkingDir,
                             onCommand = { terminalSession.sendCommand(it) },
                             onComplete = { terminalSession.complete(it) },
+                            onShowCompletions = { terminalSession.showCompletions(it) },
                             onClose = { terminalVisible = false },
                             modifier = Modifier
                                 .fillMaxSize()

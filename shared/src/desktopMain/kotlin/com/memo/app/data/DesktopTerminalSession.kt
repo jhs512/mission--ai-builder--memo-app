@@ -32,10 +32,6 @@ class DesktopTerminalSession : TerminalSession {
     }
 
     override fun sendCommand(command: String) {
-        if (command.startsWith("\t")) {
-            appendLine(command.removePrefix("\t"))
-            return
-        }
         val trimmed = command.trim()
         if (trimmed.isEmpty()) return
         appendLine("$ $trimmed")
@@ -86,6 +82,10 @@ class DesktopTerminalSession : TerminalSession {
             ?.map { if (it.isDirectory) it.name + "/" else it.name }
             ?.sorted()
             ?: emptyList()
+    }
+
+    override fun showCompletions(completions: List<String>) {
+        appendLine(completions.joinToString("  "))
     }
 
     override fun clear() {

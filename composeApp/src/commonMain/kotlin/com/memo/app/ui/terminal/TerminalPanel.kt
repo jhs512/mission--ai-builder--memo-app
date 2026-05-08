@@ -55,6 +55,7 @@ fun TerminalPanel(
     workingDirectory: String,
     onCommand: (String) -> Unit,
     onComplete: (String) -> List<String>,
+    onShowCompletions: (List<String>) -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -179,7 +180,7 @@ fun TerminalPanel(
                                             input = if (lastSpace >= 0) input.substring(0, lastSpace + 1) + completions[0]
                                                     else completions[0]
                                         }
-                                        else -> onCommand("\t${completions.joinToString("  ")}")
+                                        else -> onShowCompletions(completions)
                                     }
                                     true
                                 }

@@ -205,6 +205,8 @@ class AppState(
 
     fun closeTab(tabId: String, panelId: String) {
         val panel = getPanel(panelId) ?: return
+        val tab = panel.tabs.find { it.id == tabId }
+        if (tab?.isDirty == true) saveContent(panelId, getContent(panelId))
         val newTabs = panel.tabs.filter { it.id != tabId }
         val newActiveId = if (panel.activeTabId == tabId) newTabs.lastOrNull()?.id
                           else panel.activeTabId
@@ -237,7 +239,8 @@ class AppState(
         }
     }
 
-    fun markDirty(panelId: String) {
+    fun markDirty(panelId: String, content: String) {
+        setContent(content, panelId)
         val tab = getPanel(panelId)?.activeTab ?: return
         updatePanel(panelId) { panel ->
             panel.copy(tabs = panel.tabs.map { t ->

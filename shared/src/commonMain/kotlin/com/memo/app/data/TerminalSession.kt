@@ -8,5 +8,6 @@ interface TerminalSession {
     fun setInitialDirectory(path: String)
     fun sendCommand(command: String)
     fun complete(input: String): List<String>
+    fun showCompletions(completions: List<String>)
     fun clear()
 }
