@@ -171,7 +171,16 @@ fun App(
                         .weight(1f)
                         .fillMaxHeight(),
                 ) {
-                    SplitEditor(
+                    if (vaultPath == null) {
+                        WelcomePane(
+                            onSelectVault = {
+                                onPickDirectory?.invoke()?.let { appState.setVaultPath(it) }
+                            },
+                            modifier = Modifier
+                                .weight(1f)
+                                .fillMaxSize(),
+                        )
+                    } else SplitEditor(
                         primaryPanel = primaryPanel,
                         secondaryPanel = secondaryPanel,
                         splitDirection = splitDirection,
