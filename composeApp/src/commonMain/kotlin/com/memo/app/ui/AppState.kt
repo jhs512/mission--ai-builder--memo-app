@@ -78,6 +78,11 @@ class AppState(
     private val _chatInjectContext = MutableStateFlow(false)
     val chatInjectContext: StateFlow<Boolean> = _chatInjectContext.asStateFlow()
 
+    private val _errorMessage = MutableStateFlow<String?>(null)
+    val errorMessage: StateFlow<String?> = _errorMessage.asStateFlow()
+
+    fun clearError() { _errorMessage.value = null }
+
     init {
         scope.launch {
             val settings = settingsRepository.getSettings()
@@ -131,12 +136,17 @@ class AppState(
                 }
                 fileSystemManager.deleteFile(path)
                 refreshFileTree()
-            } catch (_: Exception) {}
+            } catch (e: Exception) {
+                _errorMessage.value = "파일 삭제 실패: ${e.message}"
+            }
         }
     }
 
     fun createNote(name: String) {
-        val vaultPath = _vaultPath.value ?: return
+        val vaultPath = _vaultPath.value ?: run {
+            _errorMessage.value = "저장소를 먼저 선택해주세요."
+            return
+        }
         scope.launch {
             val fileName = if (name.endsWith(".md")) name else "$name.md"
             val filePath = "$vaultPath/$fileName"
@@ -144,7 +154,9 @@ class AppState(
                 fileSystemManager.writeFile(filePath, "")
                 refreshFileTree()
                 openFile(filePath)
-            } catch (_: Exception) {}
+            } catch (e: Exception) {
+                _errorMessage.value = "파일 생성 실패: ${e.message}"
+            }
         }
     }
 

@@ -78,6 +78,7 @@ fun App(
     val activePanelId by appState.activePanelId.collectAsState()
     val terminalLines by terminalSession.lines.collectAsState()
     val terminalWorkingDir by terminalSession.workingDirectory.collectAsState()
+    val errorMessage by appState.errorMessage.collectAsState()
     val chatMessages by appState.chatMessages.collectAsState()
     val isChatLoading by appState.isChatLoading.collectAsState()
     val chatInjectContext by appState.chatInjectContext.collectAsState()
@@ -244,6 +245,17 @@ fun App(
                 }
             }
         }
+    }
+
+    errorMessage?.let { msg ->
+        AlertDialog(
+            onDismissRequest = { appState.clearError() },
+            title = { Text("오류") },
+            text = { Text(msg) },
+            confirmButton = {
+                TextButton(onClick = { appState.clearError() }) { Text("확인") }
+            },
+        )
     }
 
     deleteConfirmPath?.let { path ->

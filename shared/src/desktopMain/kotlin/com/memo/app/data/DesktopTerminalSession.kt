@@ -22,7 +22,13 @@ class DesktopTerminalSession : TerminalSession {
     override val workingDirectory: StateFlow<String> = _workingDirectory.asStateFlow()
 
     override fun setInitialDirectory(path: String) {
-        if (File(path).isDirectory) _workingDirectory.value = path
+        if (File(path).isDirectory) {
+            _workingDirectory.value = path
+            if (_lines.value.isEmpty()) {
+                appendLine("# 터미널 준비됨. 명령어를 입력하세요.")
+                appendLine("# 작업 디렉토리: $path")
+            }
+        }
     }
 
     override fun sendCommand(command: String) {
