@@ -7,5 +7,6 @@ interface TerminalSession {
     val workingDirectory: StateFlow<String>
     fun setInitialDirectory(path: String)
     fun sendCommand(command: String)
+    fun complete(input: String): List<String>
     fun clear()
 }

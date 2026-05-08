@@ -62,6 +62,7 @@ fun ChatPanel(
     messages: List<ChatMessage>,
     isLoading: Boolean,
     injectContext: Boolean,
+    activeNoteName: String?,
     appSettings: AppSettings,
     onSendMessage: (String) -> Unit,
     onClearChat: () -> Unit,
@@ -275,7 +276,7 @@ fun ChatPanel(
             HorizontalDivider()
 
             // Context inject toggle
-            Row(
+            Column(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 8.dp, vertical = 2.dp),
@@ -290,6 +291,17 @@ fun ChatPanel(
                         )
                     },
                 )
+                if (injectContext) {
+                    Text(
+                        text = if (activeNoteName != null) "📄 $activeNoteName" else "열린 노트 없음",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = if (activeNoteName != null)
+                            MaterialTheme.colorScheme.primary
+                        else
+                            MaterialTheme.colorScheme.error,
+                        modifier = Modifier.padding(start = 4.dp, bottom = 2.dp),
+                    )
+                }
             }
 
             // Input area

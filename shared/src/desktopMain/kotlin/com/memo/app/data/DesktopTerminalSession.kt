@@ -32,6 +32,11 @@ class DesktopTerminalSession : TerminalSession {
     }
 
     override fun sendCommand(command: String) {
+        // Tab 자동완성 후보 목록 출력 (UI에서 "\t" 접두어로 전달)
+        if (command.startsWith("\t")) {
+            appendLine(command.removePrefix("\t"))
+            return
+        }
         val trimmed = command.trim()
         if (trimmed.isEmpty()) return
         appendLine("$ $trimmed")
@@ -63,6 +68,25 @@ class DesktopTerminalSession : TerminalSession {
                 appendLine("오류: ${e.message}")
             }
         }
+    }
+
+    override fun complete(input: String): List<String> {
+        val lastSpace = input.lastIndexOf(' ')
+        val prefix = if (lastSpace >= 0) input.substring(lastSpace + 1) else input
+        val cwd = File(_workingDirectory.value)
+
+        val (parentDir, namePrefix) = if ('/' in prefix) {
+            val slash = prefix.lastIndexOf('/')
+            File(cwd, prefix.substring(0, slash + 1)) to prefix.substring(slash + 1)
+        } else {
+            cwd to prefix
+        }
+
+        return parentDir.listFiles()
+            ?.filter { it.name.startsWith(namePrefix) }
+            ?.map { if (it.isDirectory) it.name + "/" else it.name }
+            ?.sorted()
+            ?: emptyList()
     }
 
     override fun clear() {

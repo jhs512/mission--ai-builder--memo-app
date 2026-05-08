@@ -31,6 +31,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.input.key.Key
 import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.isShiftPressed
 import androidx.compose.ui.input.key.key
 import androidx.compose.ui.input.key.onPreviewKeyEvent
 import androidx.compose.ui.input.key.type
@@ -48,10 +49,13 @@ fun TerminalPanel(
     lines: List<String>,
     workingDirectory: String,
     onCommand: (String) -> Unit,
+    onComplete: (String) -> List<String>,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     var input by remember { mutableStateOf("") }
+    val history = remember { mutableListOf<String>() }
+    var historyIndex by remember { mutableStateOf(-1) }
     val listState = rememberLazyListState()
 
     LaunchedEffect(lines.size) {
@@ -146,11 +150,45 @@ fun TerminalPanel(
                     modifier = Modifier
                         .fillMaxWidth()
                         .onPreviewKeyEvent { event ->
-                            if (event.type == KeyEventType.KeyDown && event.key == Key.Enter) {
-                                onCommand(input)
-                                input = ""
-                                true
-                            } else false
+                            if (event.type != KeyEventType.KeyDown) return@onPreviewKeyEvent false
+                            when (event.key) {
+                                Key.Enter -> {
+                                    if (input.isNotBlank()) {
+                                        history.add(0, input)
+                                        historyIndex = -1
+                                        onCommand(input)
+                                        input = ""
+                                    }
+                                    true
+                                }
+                                Key.Tab -> {
+                                    val completions = onComplete(input)
+                                    when (completions.size) {
+                                        0 -> {}
+                                        1 -> {
+                                            val lastSpace = input.lastIndexOf(' ')
+                                            input = if (lastSpace >= 0) input.substring(0, lastSpace + 1) + completions[0]
+                                                    else completions[0]
+                                        }
+                                        else -> onCommand("\t${completions.joinToString("  ")}")
+                                    }
+                                    true
+                                }
+                                Key.DirectionUp -> {
+                                    if (history.isNotEmpty()) {
+                                        historyIndex = (historyIndex + 1).coerceAtMost(history.size - 1)
+                                        input = history[historyIndex]
+                                    }
+                                    true
+                                }
+                                Key.DirectionDown -> {
+                                    historyIndex -= 1
+                                    input = if (historyIndex < 0) { historyIndex = -1; "" }
+                                            else history[historyIndex]
+                                    true
+                                }
+                                else -> false
+                            }
                         },
                 )
             }

@@ -86,6 +86,11 @@ fun App(
         vaultPath?.let { terminalSession.setInitialDirectory(it) }
     }
 
+    val activeNoteName = remember(primaryPanel, secondaryPanel, activePanelId) {
+        val panel = if (activePanelId == "primary") primaryPanel else secondaryPanel
+        panel?.activeTab?.filePath?.substringAfterLast("/")?.removeSuffix(".md")
+    }
+
     var sidebarTab by remember { mutableIntStateOf(0) }
     var primaryMode by remember { mutableStateOf(EditorMode.PREVIEW) }
     var secondaryMode by remember { mutableStateOf(EditorMode.PREVIEW) }
@@ -215,6 +220,7 @@ fun App(
                             lines = terminalLines,
                             workingDirectory = terminalWorkingDir,
                             onCommand = { terminalSession.sendCommand(it) },
+                            onComplete = { terminalSession.complete(it) },
                             onClose = { terminalVisible = false },
                             modifier = Modifier
                                 .fillMaxSize()
@@ -228,6 +234,7 @@ fun App(
                         messages = chatMessages,
                         isLoading = isChatLoading,
                         injectContext = chatInjectContext,
+                        activeNoteName = activeNoteName,
                         appSettings = appSettings,
                         onSendMessage = { appState.sendChatMessage(it) },
                         onClearChat = { appState.clearChat() },
