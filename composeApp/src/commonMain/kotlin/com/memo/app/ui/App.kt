@@ -1,5 +1,8 @@
 package com.memo.app.ui
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -7,6 +10,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -102,6 +107,8 @@ fun App(
     var secondaryMode by remember { mutableStateOf(EditorMode.PREVIEW) }
     var terminalVisible by remember { mutableStateOf(false) }
     var chatPanelVisible by remember { mutableStateOf(false) }
+    var chatPanelWidth by remember { mutableStateOf(320.dp) }
+    val density = LocalDensity.current
     var showNewNoteDialog by remember { mutableStateOf(false) }
     var newNoteName by remember { mutableStateOf("") }
     var newNoteParent by remember { mutableStateOf<String?>(null) }
@@ -254,7 +261,20 @@ fun App(
                     }
                 }
                 if (chatPanelVisible) {
-                    VerticalDivider()
+                    Box(
+                        modifier = Modifier
+                            .width(6.dp)
+                            .fillMaxHeight()
+                            .background(MaterialTheme.colorScheme.outlineVariant)
+                            .pointerInput(Unit) {
+                                detectHorizontalDragGestures { _, dragAmount ->
+                                    with(density) {
+                                        chatPanelWidth = (chatPanelWidth - dragAmount.toDp())
+                                            .coerceIn(200.dp, 600.dp)
+                                    }
+                                }
+                            }
+                    )
                     ChatPanel(
                         messages = chatMessages,
                         isLoading = isChatLoading,
@@ -270,7 +290,7 @@ fun App(
                         },
                         onClose = { chatPanelVisible = false },
                         modifier = Modifier
-                            .width(320.dp)
+                            .width(chatPanelWidth)
                             .fillMaxHeight(),
                     )
                 }

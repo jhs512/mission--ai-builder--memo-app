@@ -2,6 +2,22 @@
 
 Kotlin Multiplatform + Compose Desktop으로 만든 로컬 마크다운 노트 앱입니다.
 
+## 스크린샷
+
+| 파일 트리 · 에디터 | 마크다운 미리보기 + 태그 |
+|---|---|
+| ![파일 트리](imgs/screenshot-01-filetree.png) | ![미리보기 태그](imgs/screenshot-02-preview-tags.png) |
+
+| Split 뷰 · Wiki 링크 | Preview 모드 |
+|---|---|
+| ![Split 뷰](imgs/screenshot-03-split-wikilink.png) | ![Preview 모드](imgs/screenshot-04-preview-mode.png) |
+
+**AI 채팅 패널**
+
+![AI 채팅](imgs/screenshot-05-ai-chat.png)
+
+---
+
 ## 주요 기능
 
 ### 편집기
