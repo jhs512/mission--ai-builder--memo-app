@@ -10,6 +10,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.verticalScroll
+import kotlin.math.roundToInt
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Visibility
@@ -111,9 +112,7 @@ fun EditorPane(
             lineHeight = 22.sp,
             color = MaterialTheme.colorScheme.onSurface,
         )
-        val editorModifier = Modifier
-            .verticalScroll(rememberScrollState())
-            .padding(horizontal = 32.dp, vertical = 24.dp)
+        val editPadding = Modifier.padding(horizontal = 32.dp, vertical = 24.dp)
         when (mode) {
             EditorMode.PREVIEW -> MarkdownPreview(
                 content = localContent,
@@ -125,26 +124,39 @@ fun EditorPane(
                     localContent = it
                     onContentChange(it)
                 },
-                modifier = Modifier.fillMaxSize().then(editorModifier),
+                modifier = Modifier.fillMaxSize()
+                    .verticalScroll(rememberScrollState())
+                    .then(editPadding),
                 textStyle = editorTextStyle,
             )
-            EditorMode.SPLIT -> Row(modifier = Modifier.fillMaxSize()) {
-                BasicTextField(
-                    value = localContent,
-                    onValueChange = {
-                        localContent = it
-                        onContentChange(it)
-                    },
-                    modifier = Modifier.weight(1f).fillMaxSize().then(editorModifier),
-                    textStyle = editorTextStyle,
-                )
-                VerticalDivider()
-                MarkdownPreview(
-                    content = localContent,
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxSize(),
-                )
+            EditorMode.SPLIT -> {
+                val editScrollState = rememberScrollState()
+                val previewScrollState = rememberScrollState()
+                LaunchedEffect(editScrollState.value) {
+                    if (editScrollState.maxValue > 0 && previewScrollState.maxValue > 0) {
+                        val fraction = editScrollState.value.toFloat() / editScrollState.maxValue
+                        previewScrollState.scrollTo((fraction * previewScrollState.maxValue).roundToInt())
+                    }
+                }
+                Row(modifier = Modifier.fillMaxSize()) {
+                    BasicTextField(
+                        value = localContent,
+                        onValueChange = {
+                            localContent = it
+                            onContentChange(it)
+                        },
+                        modifier = Modifier.weight(1f).fillMaxSize()
+                            .verticalScroll(editScrollState)
+                            .then(editPadding),
+                        textStyle = editorTextStyle,
+                    )
+                    VerticalDivider()
+                    MarkdownPreview(
+                        content = localContent,
+                        scrollState = previewScrollState,
+                        modifier = Modifier.weight(1f).fillMaxSize(),
+                    )
+                }
             }
         }
     }

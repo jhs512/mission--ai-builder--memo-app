@@ -21,7 +21,7 @@ fun main() {
     application {
         Window(
             onCloseRequest = ::exitApplication,
-            title = "MyMemoApp",
+            title = "KMP 노트",
         ) {
             App(
                 fileSystemManager = fileSystemManager,

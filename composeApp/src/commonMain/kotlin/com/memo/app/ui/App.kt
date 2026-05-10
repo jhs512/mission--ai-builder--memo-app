@@ -16,6 +16,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -42,6 +43,9 @@ import com.memo.app.data.SearchIndex
 import com.memo.app.data.SettingsRepository
 import com.memo.app.data.TerminalSession
 import com.memo.app.ui.chat.ChatPanel
+import androidx.compose.foundation.isSystemInDarkTheme
+import com.memo.app.domain.ThemeMode
+import com.memo.app.ui.editor.LocalWikiLinkHandler
 import com.memo.app.ui.editor.PanelCallbacks
 import com.memo.app.ui.editor.SplitEditor
 import com.memo.app.ui.model.EditorMode
@@ -100,11 +104,22 @@ fun App(
     var chatPanelVisible by remember { mutableStateOf(false) }
     var showNewNoteDialog by remember { mutableStateOf(false) }
     var newNoteName by remember { mutableStateOf("") }
+    var newNoteParent by remember { mutableStateOf<String?>(null) }
+    var showNewFolderDialog by remember { mutableStateOf(false) }
+    var newFolderName by remember { mutableStateOf("") }
+    var newFolderParent by remember { mutableStateOf<String?>(null) }
     var deleteConfirmPath by remember { mutableStateOf<String?>(null) }
 
     val focusRequester = remember { FocusRequester() }
 
-    MaterialTheme {
+    val systemDark = isSystemInDarkTheme()
+    val darkTheme = when (appSettings.themeMode) {
+        ThemeMode.LIGHT -> false
+        ThemeMode.DARK -> true
+        ThemeMode.SYSTEM -> systemDark
+    }
+    MaterialTheme(colorScheme = if (darkTheme) AppDarkColorScheme else AppLightColorScheme) {
+        CompositionLocalProvider(LocalWikiLinkHandler provides { name -> appState.openFileByName(name) }) {
         Surface(
             modifier = Modifier
                 .fillMaxSize()
@@ -163,9 +178,16 @@ fun App(
                     onSelectVault = {
                         onPickDirectory?.invoke()?.let { appState.setVaultPath(it) }
                     },
-                    onNewFile = { newNoteName = ""; showNewNoteDialog = true },
+                    onNewFile = { newNoteName = ""; newNoteParent = null; showNewNoteDialog = true },
+                    onNewFolder = { newFolderName = ""; newFolderParent = null; showNewFolderDialog = true },
+                    onNewFileInDir = { dir -> newNoteName = ""; newNoteParent = dir; showNewNoteDialog = true },
+                    onNewFolderInDir = { dir -> newFolderName = ""; newFolderParent = dir; showNewFolderDialog = true },
+                    themeMode = appSettings.themeMode,
+                    onCycleTheme = { appState.cycleThemeMode() },
                     onFileClick = { path -> appState.openFile(path) },
                     onDeleteFile = { path -> deleteConfirmPath = path },
+                    onRenameFile = { path, newName -> appState.renameFile(path, newName) },
+                    onCopyFile = { path -> appState.copyFile(path) },
                     onSearch = { appState.search(it) },
                     modifier = Modifier
                         .width(260.dp)
@@ -303,7 +325,7 @@ fun App(
             confirmButton = {
                 TextButton(
                     onClick = {
-                        if (newNoteName.isNotBlank()) appState.createNote(newNoteName.trim())
+                        if (newNoteName.isNotBlank()) appState.createNote(newNoteName.trim(), newNoteParent)
                         showNewNoteDialog = false
                     },
                 ) { Text("만들기") }
@@ -313,4 +335,32 @@ fun App(
             },
         )
     }
+    if (showNewFolderDialog) {
+        AlertDialog(
+            onDismissRequest = { showNewFolderDialog = false },
+            title = { Text("새 폴더") },
+            text = {
+                OutlinedTextField(
+                    value = newFolderName,
+                    onValueChange = { newFolderName = it },
+                    singleLine = true,
+                    placeholder = { Text("폴더 이름") },
+                    label = { Text("폴더 이름") },
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        if (newFolderName.isNotBlank()) appState.createFolder(newFolderName.trim(), newFolderParent)
+                        showNewFolderDialog = false
+                    },
+                ) { Text("만들기") }
+            },
+            dismissButton = {
+                TextButton(onClick = { showNewFolderDialog = false }) { Text("취소") }
+            },
+        )
+    }
+    } // CompositionLocalProvider
 }

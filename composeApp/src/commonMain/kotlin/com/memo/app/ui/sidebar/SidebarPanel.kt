@@ -9,6 +9,10 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Brightness4
+import androidx.compose.material.icons.filled.BrightnessAuto
+import androidx.compose.material.icons.filled.BrightnessHigh
+import androidx.compose.material.icons.filled.CreateNewFolder
 import androidx.compose.material.icons.filled.FolderOpen
 import androidx.compose.material3.Button
 import androidx.compose.material3.HorizontalDivider
@@ -26,6 +30,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.memo.app.domain.FileNode
 import com.memo.app.domain.SearchResult
+import com.memo.app.domain.ThemeMode
 
 @Composable
 fun SidebarPanel(
@@ -38,8 +43,15 @@ fun SidebarPanel(
     onTabChange: (Int) -> Unit,
     onSelectVault: () -> Unit,
     onNewFile: () -> Unit,
+    onNewFolder: () -> Unit,
+    onNewFileInDir: (String) -> Unit,
+    onNewFolderInDir: (String) -> Unit,
+    themeMode: ThemeMode,
+    onCycleTheme: () -> Unit,
     onFileClick: (String) -> Unit,
     onDeleteFile: (String) -> Unit,
+    onRenameFile: (String, String) -> Unit,
+    onCopyFile: (String) -> Unit,
     onSearch: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -64,6 +76,28 @@ fun SidebarPanel(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f),
                 )
+                IconButton(onClick = onCycleTheme, modifier = Modifier.size(28.dp)) {
+                    Icon(
+                        imageVector = when (themeMode) {
+                            ThemeMode.SYSTEM -> Icons.Default.BrightnessAuto
+                            ThemeMode.LIGHT -> Icons.Default.BrightnessHigh
+                            ThemeMode.DARK -> Icons.Default.Brightness4
+                        },
+                        contentDescription = "테마 전환",
+                        modifier = Modifier.size(16.dp),
+                    )
+                }
+                IconButton(
+                    onClick = onNewFolder,
+                    modifier = Modifier.size(28.dp),
+                    enabled = fileTree != null,
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.CreateNewFolder,
+                        contentDescription = "새 폴더",
+                        modifier = Modifier.size(16.dp),
+                    )
+                }
                 IconButton(
                     onClick = onNewFile,
                     modifier = Modifier.size(28.dp),
@@ -127,6 +161,10 @@ fun SidebarPanel(
                         nodes = fileTree.children,
                         onFileClick = onFileClick,
                         onDeleteFile = onDeleteFile,
+                        onRenameFile = onRenameFile,
+                        onCopyFile = onCopyFile,
+                        onNewFileInDir = onNewFileInDir,
+                        onNewFolderInDir = onNewFolderInDir,
                         modifier = Modifier.fillMaxSize(),
                     )
                 }

@@ -50,8 +50,32 @@ class DesktopFileSystemManager : FileSystemManager {
         fs.write(p) { writeUtf8(content) }
     }
 
+    override fun createDirectory(path: String) {
+        fs.createDirectories(path.toPath())
+    }
+
     override fun deleteFile(path: String) {
         fs.delete(path.toPath())
+    }
+
+    override fun renameFile(path: String, newName: String): String {
+        val src = path.toPath()
+        val dest = src.parent!! / newName
+        fs.atomicMove(src, dest)
+        return dest.toString()
+    }
+
+    override fun copyFile(path: String): String {
+        val src = path.toPath()
+        val baseName = src.name.removeSuffix(".md")
+        var dest = src.parent!! / "$baseName-복사본.md"
+        var n = 1
+        while (fs.exists(dest)) {
+            dest = src.parent!! / "$baseName-복사본$n.md"
+            n++
+        }
+        fs.copy(src, dest)
+        return dest.toString()
     }
 
     override fun listMarkdownFiles(rootPath: String): List<String> {

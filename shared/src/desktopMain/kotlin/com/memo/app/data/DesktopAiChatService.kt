@@ -51,7 +51,7 @@ class DesktopAiChatService : AiChatService {
 
             AiModel.CLAUDE_API -> {
                 val apiKey = settings.claudeApiKey?.takeIf { it.isNotBlank() }
-                    ?: throw Exception("Claude API Key가 설정되지 않았습니다. 설정에서 API Key를 입력해주세요.")
+                    ?: throw Exception("API Key가 설정되지 않았습니다. 설정에서 API Key를 입력해주세요.")
                 val body = buildClaudeBody(messages, systemPrompt, settings)
                 val response = client.post("https://api.anthropic.com/v1/messages") {
                     header("x-api-key", apiKey)

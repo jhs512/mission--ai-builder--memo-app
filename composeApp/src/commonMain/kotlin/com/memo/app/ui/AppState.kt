@@ -8,6 +8,7 @@ import com.memo.app.data.SettingsRepository
 import com.memo.app.data.TagManager
 import com.memo.app.domain.AiModel
 import com.memo.app.domain.AppSettings
+import com.memo.app.domain.ThemeMode
 import com.memo.app.domain.ChatMessage
 import com.memo.app.domain.FileNode
 import com.memo.app.domain.FrontmatterParser
@@ -89,7 +90,12 @@ class AppState(
         scope.launch {
             val settings = settingsRepository.getSettings()
             _appSettings.value = settings
-            settings.vaultPath?.let { setVaultPath(it) }
+            val vaultPath = settings.vaultPath
+                ?: run {
+                    val sampleVault = "${System.getProperty("user.dir")}/sample-vault"
+                    sampleVault.takeIf { java.io.File(it).exists() }
+                }
+            vaultPath?.let { setVaultPath(it) }
             _chatMessages.value = chatRepository.loadMessages()
         }
     }
@@ -145,20 +151,76 @@ class AppState(
         }
     }
 
-    fun createNote(name: String) {
-        val vaultPath = _vaultPath.value ?: run {
+    fun openFileByName(name: String) {
+        val vault = _vaultPath.value ?: return
+        scope.launch {
+            val match = fileSystemManager.listMarkdownFiles(vault).find { path ->
+                path.substringAfterLast("/").removeSuffix(".md").equals(name, ignoreCase = true)
+            }
+            if (match != null) openFile(match)
+            else _errorMessage.value = "노트를 찾을 수 없습니다: $name"
+        }
+    }
+
+    fun renameFile(path: String, newName: String) {
+        scope.launch {
+            try {
+                val finalName = if (newName.endsWith(".md")) newName else "$newName.md"
+                val newPath = fileSystemManager.renameFile(path, finalName)
+                listOf(PANEL_PRIMARY, PANEL_SECONDARY).forEach { panelId ->
+                    val panel = getPanel(panelId) ?: return@forEach
+                    val tab = panel.tabs.find { it.filePath == path } ?: return@forEach
+                    updatePanel(panelId) { p ->
+                        p.copy(tabs = p.tabs.map { if (it.id == tab.id) tab.copy(filePath = newPath) else it })
+                    }
+                }
+                refreshFileTree()
+            } catch (e: Exception) {
+                _errorMessage.value = "이름 변경 실패: ${e.message}"
+            }
+        }
+    }
+
+    fun copyFile(path: String) {
+        scope.launch {
+            try {
+                fileSystemManager.copyFile(path)
+                refreshFileTree()
+            } catch (e: Exception) {
+                _errorMessage.value = "파일 복사 실패: ${e.message}"
+            }
+        }
+    }
+
+    fun createNote(name: String, parentPath: String? = null) {
+        val basePath = parentPath ?: _vaultPath.value ?: run {
             _errorMessage.value = "저장소를 먼저 선택해주세요."
             return
         }
         scope.launch {
             val fileName = if (name.endsWith(".md")) name else "$name.md"
-            val filePath = "$vaultPath/$fileName"
+            val filePath = "$basePath/$fileName"
             try {
                 fileSystemManager.writeFile(filePath, "")
                 refreshFileTree()
                 openFile(filePath)
             } catch (e: Exception) {
                 _errorMessage.value = "파일 생성 실패: ${e.message}"
+            }
+        }
+    }
+
+    fun createFolder(name: String, parentPath: String? = null) {
+        val basePath = parentPath ?: _vaultPath.value ?: run {
+            _errorMessage.value = "저장소를 먼저 선택해주세요."
+            return
+        }
+        scope.launch {
+            try {
+                fileSystemManager.createDirectory("$basePath/$name")
+                refreshFileTree()
+            } catch (e: Exception) {
+                _errorMessage.value = "폴더 생성 실패: ${e.message}"
             }
         }
     }
@@ -357,6 +419,17 @@ class AppState(
             claudeApiKey = claudeApiKey,
             claudeModel = claudeModel,
         )
+        _appSettings.value = updated
+        scope.launch { settingsRepository.saveSettings(updated) }
+    }
+
+    fun cycleThemeMode() {
+        val next = when (_appSettings.value.themeMode) {
+            ThemeMode.SYSTEM -> ThemeMode.LIGHT
+            ThemeMode.LIGHT -> ThemeMode.DARK
+            ThemeMode.DARK -> ThemeMode.SYSTEM
+        }
+        val updated = _appSettings.value.copy(themeMode = next)
         _appSettings.value = updated
         scope.launch { settingsRepository.saveSettings(updated) }
     }

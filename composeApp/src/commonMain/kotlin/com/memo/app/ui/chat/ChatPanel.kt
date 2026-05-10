@@ -167,7 +167,7 @@ fun ChatPanel(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                        AiModel.entries.forEach { model ->
+                        AiModel.entries.filter { it != AiModel.CLAUDE_OAUTH }.forEach { model ->
                             val selected = editedModel == model
                             if (selected) {
                                 Button(
