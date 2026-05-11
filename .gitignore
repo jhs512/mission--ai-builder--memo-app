@@ -1,0 +1,72 @@
+# Claude Code
+.claude/
+
+# IDE
+.idea/
+*.iml
+*.iws
+*.ipr
+.vscode/
+
+# Gradle
+.gradle/
+build/
+**/build/
+local.properties
+gradle.properties.local
+
+# Kotlin / JVM
+*.class
+*.jar
+*.war
+*.ear
+
+# Android
+*.apk
+*.aab
+*.ap_
+*.dex
+captures/
+.externalNativeBuild/
+.cxx/
+
+# iOS / macOS
+*.xcworkspace
+!default.xcworkspace
+xcuserdata/
+DerivedData/
+*.pbxuser
+*.mode1v3
+*.mode2v3
+*.perspectivefile
+Pods/
+.build/
+
+# CocoaPods
+Podfile.lock
+
+# Desktop build outputs
+*.exe
+*.msi
+*.dmg
+*.pkg
+*.deb
+*.rpm
+
+# OS
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+Thumbs.db
+desktop.ini
+ehthumbs.db
+
+# Logs
+*.log
+logs/
+
+# Personal / local planning docs
+"Project - KMP Note App.md"
+Project - KMP Note App.md
