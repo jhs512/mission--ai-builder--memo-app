@@ -1,0 +1,239 @@
+<?xml version="1.0" encoding="utf-8"?>
+<Window
+    x:Class="WinNotepad.MainWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    xmlns:local="using:WinNotepad">
+
+    <Grid x:Name="RootGrid">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="Auto"/>
+            <RowDefinition Height="*"/>
+            <RowDefinition Height="Auto"/>
+        </Grid.RowDefinitions>
+
+        <!-- Keyboard Accelerators (window-level) -->
+        <Grid.KeyboardAccelerators>
+            <KeyboardAccelerator Key="Z" Modifiers="Control" Invoked="OnUndoAccelerator"/>
+            <KeyboardAccelerator Key="Y" Modifiers="Control" Invoked="OnRedoAccelerator"/>
+            <KeyboardAccelerator Key="F" Modifiers="Control" Invoked="OnFindAccelerator"/>
+            <KeyboardAccelerator Key="H" Modifiers="Control" Invoked="OnReplaceAccelerator"/>
+            <KeyboardAccelerator Key="F3" Invoked="OnFindNextAccelerator"/>
+            <KeyboardAccelerator Key="F3" Modifiers="Shift" Invoked="OnFindPrevAccelerator"/>
+            <KeyboardAccelerator Key="Add" Modifiers="Control" Invoked="OnZoomInAccelerator"/>
+            <KeyboardAccelerator Key="Subtract" Modifiers="Control" Invoked="OnZoomOutAccelerator"/>
+            <KeyboardAccelerator Key="Number0" Modifiers="Control" Invoked="OnResetZoomAccelerator"/>
+        </Grid.KeyboardAccelerators>
+
+        <!-- ── Menu Bar ─────────────────────────────────────────────────────── -->
+        <MenuBar Grid.Row="0">
+
+            <!-- File -->
+            <MenuBarItem x:Name="FileMenu" Title="파일(F)">
+                <MenuFlyoutItem x:Name="NewMenuItem" Text="새로 만들기"
+                                KeyboardAcceleratorTextOverride="Ctrl+N"
+                                Command="{x:Bind ViewModel.NewCommand}">
+                    <MenuFlyoutItem.KeyboardAccelerators>
+                        <KeyboardAccelerator Key="N" Modifiers="Control"/>
+                    </MenuFlyoutItem.KeyboardAccelerators>
+                </MenuFlyoutItem>
+                <MenuFlyoutItem x:Name="OpenMenuItem" Text="열기..."
+                                KeyboardAcceleratorTextOverride="Ctrl+O"
+                                Command="{x:Bind ViewModel.OpenCommand}">
+                    <MenuFlyoutItem.KeyboardAccelerators>
+                        <KeyboardAccelerator Key="O" Modifiers="Control"/>
+                    </MenuFlyoutItem.KeyboardAccelerators>
+                </MenuFlyoutItem>
+                <MenuFlyoutSeparator/>
+                <MenuFlyoutItem x:Name="SaveMenuItem" Text="저장"
+                                KeyboardAcceleratorTextOverride="Ctrl+S"
+                                Command="{x:Bind ViewModel.SaveCommand}">
+                    <MenuFlyoutItem.KeyboardAccelerators>
+                        <KeyboardAccelerator Key="S" Modifiers="Control"/>
+                    </MenuFlyoutItem.KeyboardAccelerators>
+                </MenuFlyoutItem>
+                <MenuFlyoutItem x:Name="SaveAsMenuItem" Text="다른 이름으로 저장..."
+                                KeyboardAcceleratorTextOverride="Ctrl+Shift+S"
+                                Command="{x:Bind ViewModel.SaveAsCommand}">
+                    <MenuFlyoutItem.KeyboardAccelerators>
+                        <KeyboardAccelerator Key="S" Modifiers="Control,Shift"/>
+                    </MenuFlyoutItem.KeyboardAccelerators>
+                </MenuFlyoutItem>
+                <MenuFlyoutSeparator/>
+                <MenuFlyoutItem x:Name="ExitMenuItem" Text="종료"
+                                KeyboardAcceleratorTextOverride="Alt+F4"
+                                Click="ExitMenuItem_Click"/>
+            </MenuBarItem>
+
+            <!-- Edit -->
+            <MenuBarItem x:Name="EditMenu" Title="편집(E)">
+                <MenuFlyoutItem x:Name="UndoMenuItem" Text="실행 취소"
+                                KeyboardAcceleratorTextOverride="Ctrl+Z"
+                                Command="{x:Bind ViewModel.UndoCommand}"/>
+                <MenuFlyoutItem x:Name="RedoMenuItem" Text="다시 실행"
+                                KeyboardAcceleratorTextOverride="Ctrl+Y"
+                                Command="{x:Bind ViewModel.RedoCommand}"/>
+                <MenuFlyoutSeparator/>
+                <MenuFlyoutItem x:Name="CutMenuItem" Text="잘라내기"
+                                KeyboardAcceleratorTextOverride="Ctrl+X"
+                                Click="CutMenuItem_Click"/>
+                <MenuFlyoutItem x:Name="CopyMenuItem" Text="복사"
+                                KeyboardAcceleratorTextOverride="Ctrl+C"
+                                Click="CopyMenuItem_Click"/>
+                <MenuFlyoutItem x:Name="PasteMenuItem" Text="붙여넣기"
+                                KeyboardAcceleratorTextOverride="Ctrl+V"
+                                Click="PasteMenuItem_Click"/>
+                <MenuFlyoutItem x:Name="DeleteMenuItem" Text="삭제"
+                                KeyboardAcceleratorTextOverride="Del"
+                                Click="DeleteMenuItem_Click"/>
+                <MenuFlyoutSeparator/>
+                <MenuFlyoutItem x:Name="SelectAllMenuItem" Text="모두 선택"
+                                KeyboardAcceleratorTextOverride="Ctrl+A"
+                                Click="SelectAllMenuItem_Click"/>
+                <MenuFlyoutSeparator/>
+                <MenuFlyoutItem x:Name="InsertDateTimeMenuItem" Text="날짜/시간 삽입"
+                                Command="{x:Bind ViewModel.InsertDateTimeCommand}"/>
+            </MenuBarItem>
+
+            <!-- Search -->
+            <MenuBarItem x:Name="SearchMenu" Title="검색(S)">
+                <MenuFlyoutItem x:Name="FindMenuItem" Text="찾기..."
+                                KeyboardAcceleratorTextOverride="Ctrl+F"
+                                Command="{x:Bind ViewModel.ShowFindCommand}"/>
+                <MenuFlyoutItem x:Name="ReplaceMenuItem" Text="바꾸기..."
+                                KeyboardAcceleratorTextOverride="Ctrl+H"
+                                Command="{x:Bind ViewModel.ShowReplaceCommand}"/>
+            </MenuBarItem>
+
+            <!-- Format -->
+            <MenuBarItem x:Name="FormatMenu" Title="서식(O)">
+                <ToggleMenuFlyoutItem x:Name="WordWrapMenuItem" Text="자동 줄 바꿈"
+                                     IsChecked="{x:Bind ViewModel.WordWrap, Mode=OneWay}"
+                                     Click="WordWrapMenuItem_Click"/>
+            </MenuBarItem>
+
+            <!-- View -->
+            <MenuBarItem x:Name="ViewMenu" Title="보기(V)">
+                <MenuFlyoutItem x:Name="ZoomInMenuItem" Text="확대"
+                                KeyboardAcceleratorTextOverride="Ctrl++"
+                                Command="{x:Bind ViewModel.ZoomInCommand}"/>
+                <MenuFlyoutItem x:Name="ZoomOutMenuItem" Text="축소"
+                                KeyboardAcceleratorTextOverride="Ctrl+-"
+                                Command="{x:Bind ViewModel.ZoomOutCommand}"/>
+                <MenuFlyoutItem x:Name="ResetZoomMenuItem" Text="기본 확대/축소 복원"
+                                KeyboardAcceleratorTextOverride="Ctrl+0"
+                                Command="{x:Bind ViewModel.ResetZoomCommand}"/>
+                <MenuFlyoutSeparator/>
+                <ToggleMenuFlyoutItem x:Name="StatusBarMenuItem" Text="상태 표시줄"
+                                     IsChecked="{x:Bind ViewModel.ShowStatusBar, Mode=OneWay}"
+                                     Click="StatusBarMenuItem_Click"/>
+            </MenuBarItem>
+
+            <!-- Language -->
+            <MenuBarItem x:Name="LanguageMenu" Title="언어(L)">
+                <MenuFlyoutItem x:Name="KoreanMenuItem" Text="한국어"
+                                Command="{x:Bind ViewModel.SetKoreanCommand}"/>
+                <MenuFlyoutItem x:Name="EnglishMenuItem" Text="English"
+                                Command="{x:Bind ViewModel.SetEnglishCommand}"/>
+            </MenuBarItem>
+        </MenuBar>
+
+        <!-- ── Find / Replace Panel ─────────────────────────────────────────── -->
+        <Border Grid.Row="1"
+                Background="{ThemeResource SystemControlPageBackgroundAltHighBrush}"
+                BorderBrush="{ThemeResource SystemControlForegroundBaseMediumLowBrush}"
+                BorderThickness="0,0,0,1"
+                Padding="8,6"
+                Visibility="{x:Bind ViewModel.ShowFindPanel, Mode=OneWay, Converter={StaticResource BoolToVisibility}}">
+            <Grid ColumnSpacing="6" RowSpacing="4">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="60"/>
+                    <ColumnDefinition Width="220"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="Auto"/>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="Auto"/>
+                </Grid.RowDefinitions>
+
+                <!-- Find row -->
+                <TextBlock Grid.Row="0" Grid.Column="0"
+                           x:Name="FindLabel" Text="찾기:"
+                           VerticalAlignment="Center"/>
+                <TextBox Grid.Row="0" Grid.Column="1"
+                         x:Name="FindTextBox"
+                         Text="{x:Bind ViewModel.FindQuery, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                         KeyDown="FindTextBox_KeyDown"/>
+                <Button Grid.Row="0" Grid.Column="2"
+                        x:Name="FindPrevButton" Content="이전 찾기"
+                        Command="{x:Bind ViewModel.FindPreviousCommand}"/>
+                <Button Grid.Row="0" Grid.Column="3"
+                        x:Name="FindNextButton" Content="다음 찾기"
+                        Command="{x:Bind ViewModel.FindNextCommand}"/>
+                <TextBlock Grid.Row="0" Grid.Column="4"
+                           x:Name="NoMatchText" Text="찾을 수 없습니다."
+                           Foreground="{ThemeResource SystemFillColorCriticalBrush}"
+                           VerticalAlignment="Center"
+                           Visibility="{x:Bind ViewModel.NoMatchVisible, Mode=OneWay, Converter={StaticResource BoolToVisibility}}"/>
+                <Button Grid.Row="0" Grid.Column="6"
+                        x:Name="ClosePanelButton" Content="닫기"
+                        Command="{x:Bind ViewModel.HideFindCommand}"
+                        HorizontalAlignment="Right"/>
+
+                <!-- Replace row -->
+                <TextBlock Grid.Row="1" Grid.Column="0"
+                           x:Name="ReplaceLabel" Text="바꾸기:"
+                           VerticalAlignment="Center"
+                           Visibility="{x:Bind ViewModel.ShowReplaceRow, Mode=OneWay, Converter={StaticResource BoolToVisibility}}"/>
+                <TextBox Grid.Row="1" Grid.Column="1"
+                         x:Name="ReplaceTextBox"
+                         Text="{x:Bind ViewModel.ReplaceText, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                         Visibility="{x:Bind ViewModel.ShowReplaceRow, Mode=OneWay, Converter={StaticResource BoolToVisibility}}"/>
+                <Button Grid.Row="1" Grid.Column="2"
+                        x:Name="ReplaceOneButton" Content="바꾸기"
+                        Command="{x:Bind ViewModel.ReplaceOneCommand}"
+                        Visibility="{x:Bind ViewModel.ShowReplaceRow, Mode=OneWay, Converter={StaticResource BoolToVisibility}}"/>
+                <Button Grid.Row="1" Grid.Column="3"
+                        x:Name="ReplaceAllButton" Content="모두 바꾸기"
+                        Command="{x:Bind ViewModel.ReplaceAllCommand}"
+                        Visibility="{x:Bind ViewModel.ShowReplaceRow, Mode=OneWay, Converter={StaticResource BoolToVisibility}}"/>
+            </Grid>
+        </Border>
+
+        <!-- ── Text Editor ──────────────────────────────────────────────────── -->
+        <TextBox Grid.Row="2"
+                 x:Name="Editor"
+                 Text="{x:Bind ViewModel.Content, Mode=TwoWay, UpdateSourceTrigger=PropertyChanged}"
+                 AcceptsReturn="True"
+                 IsSpellCheckEnabled="False"
+                 FontFamily="{x:Bind ViewModel.FontFamily, Mode=OneWay}"
+                 FontSize="{x:Bind ViewModel.EffectiveFontSize, Mode=OneWay}"
+                 TextWrapping="{x:Bind ViewModel.WordWrap, Mode=OneWay, Converter={StaticResource BoolToTextWrapping}}"
+                 BorderThickness="0"
+                 Padding="8"
+                 HorizontalAlignment="Stretch"
+                 VerticalAlignment="Stretch"
+                 SelectionChanged="Editor_SelectionChanged"
+                 ScrollViewer.HorizontalScrollBarVisibility="Auto"
+                 ScrollViewer.VerticalScrollBarVisibility="Auto"
+                 CornerRadius="0"/>
+
+        <!-- ── Status Bar ───────────────────────────────────────────────────── -->
+        <Border Grid.Row="3"
+                Background="{ThemeResource SystemControlPageBackgroundAltHighBrush}"
+                BorderBrush="{ThemeResource SystemControlForegroundBaseMediumLowBrush}"
+                BorderThickness="0,1,0,0"
+                Padding="8,3"
+                Visibility="{x:Bind ViewModel.ShowStatusBar, Mode=OneWay, Converter={StaticResource BoolToVisibility}}">
+            <TextBlock x:Name="StatusText"
+                       Text="{x:Bind ViewModel.StatusText, Mode=OneWay}"
+                       FontSize="12"
+                       HorizontalAlignment="Right"/>
+        </Border>
+    </Grid>
+</Window>
